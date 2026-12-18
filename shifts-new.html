@@ -80,7 +80,7 @@ td.cell{cursor:pointer;min-width:calc(105px * var(--zoom))}td.cell:hover{outline
   </div>
  </section>
 
- <section id="usersView" class="hidden"><div class="card"><h2>Χρήστες &amp; ρόλοι</h2><div id="usersList"></div></div></section>
+ <section id="usersView" class="hidden"><div class="card"><h2>Πρόσκληση συνεργάτη</h2><p class="small">Στείλε αυτό το link στον συνεργάτη. Θα συνδεθεί με Google και μετά θα του δώσεις ρόλο και πόστο παρακάτω.</p><div class="row"><input id="inviteLink" readonly value="https://giorgosbakalos1-design.github.io/HRBAK/shifts.html" style="flex:1;min-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><button id="shareInvite" class="primary">Κοινοποίηση</button><button id="copyInvite">Αντιγραφή link</button><a id="whatsInvite" class="pill" target="_blank" rel="noopener">WhatsApp</a><a id="viberInvite" class="pill">Viber</a><a id="mailInvite" class="pill">Email</a></div><div id="inviteMsg" class="small"></div></div><div class="card"><h2>Χρήστες &amp; ρόλοι</h2><div id="usersList"></div></div></section>
 </main>
 <div id="modalRoot"></div>
 
@@ -454,6 +454,14 @@ function renderUsers(){
  document.querySelectorAll('[data-role]').forEach(s=>s.onchange=()=>{const post=document.querySelector(`[data-post="${s.dataset.role}"]`)?.value;updateDoc(doc(db,'schedule_users',s.dataset.role),{role:s.value,allowedPosts:s.value==='post_admin'&&post?[post]:[]})});
  document.querySelectorAll('[data-post]').forEach(s=>s.onchange=()=>{const roleSel=document.querySelector(`[data-role="${s.dataset.post}"]`);updateDoc(doc(db,'schedule_users',s.dataset.post),{allowedPosts:s.value?[s.value]:[],...(s.value&&roleSel?.value==='pending'?{role:'post_admin'}:{})})});
 }
+
+const INVITE_URL='https://giorgosbakalos1-design.github.io/HRBAK/shifts.html';
+const INVITE_TEXT='Μπες στο HRBAK Εβδομαδιαίο Πρόγραμμα και συνδέσου με Google: '+INVITE_URL;
+$('whatsInvite').href='https://wa.me/?text='+encodeURIComponent(INVITE_TEXT);
+$('viberInvite').href='viber://forward?text='+encodeURIComponent(INVITE_TEXT);
+$('mailInvite').href='mailto:?subject='+encodeURIComponent('HRBAK Εβδομαδιαίο Πρόγραμμα')+'&body='+encodeURIComponent(INVITE_TEXT);
+$('copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(INVITE_URL);$('inviteMsg').textContent='Το link αντιγράφηκε.'}catch{$('inviteLink').select();document.execCommand('copy');$('inviteMsg').textContent='Το link αντιγράφηκε.'}};
+$('shareInvite').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'HRBAK Εβδομαδιαίο Πρόγραμμα',text:'Συνδέσου με Google στο πρόγραμμα.',url:INVITE_URL})}catch{}}else $('copyInvite').click()};
 function renderAll(){if(role==='pending')return;renderSchedule();if(canEdit()){renderPeople();renderPosts();renderUsers()}}
 
 function normalizeBackup(raw){
