@@ -397,12 +397,21 @@ function openEmployeeEditor(e){
  <div class="field"><label>Βαθμολογία 1–5 (μόνο admin/editor)</label><input id="empSkill" type="number" min="1" max="5" value="${e.skill||3}"></div>
  <div class="field"><label>Ημέρες / εβδομάδα</label><input id="empTarget" type="number" min="0" max="7" value="${e.targetDays??5}"></div>
  <div class="field"><label>Ώρες σύμβασης</label><input id="empHours" type="number" min="1" max="12" step="0.5" value="${e.contractHours||8}"></div>
- <div class="field"><label>Σταθερό μοτίβο Δευ–Κυρ, χωρισμένο με κόμμα</label><input id="empFixed" value="${esc((e.fixedCells||[]).join(','))}" placeholder="Ρ,,,,,Ρ,Ρ"></div></div>
+ </div>
+ <h3>Σταθερό μοτίβο εβδομάδας</h3><p class="small">Βάλε ξεχωριστά κάθε ημέρα. Αν θέλεις 7:00–15:00 Δευτέρα έως Παρασκευή, πάτα το κουμπί αντιγραφής.</p>
+ <div class="row"><button type="button" id="copyMondayWeekdays">Αντιγραφή Δευτέρας σε Τρίτη–Παρασκευή</button><button type="button" id="weekendOff">Σαββατοκύριακο Ρ</button><button type="button" id="clearFixed">Καθαρισμός μοτίβου</button></div>
+ <div id="fixedEditor">${DAYS.map((d,i)=>{const v=(e.fixedCells||[])[i]||'';const kind=isShift(v)?'shift':v;const a=(v.match(/(\d{1,2}:\d{2})/)||[])[1]||'7:00';const b=(v.match(/-(\d{1,2}:\d{2})/)||[])[1]||'15:00';return `<div class="row" data-fixed-day="${i}" style="border-bottom:1px solid var(--line);padding:7px 0"><b style="min-width:105px">${d}</b><select class="fixedKind"><option value="">Ελεύθερο</option><option value="shift" ${kind==='shift'?'selected':''}>Σταθερή βάρδια</option><option value="Ρ" ${kind==='Ρ'?'selected':''}>Ρ</option><option value="OUT" ${kind==='OUT'?'selected':''}>OUT</option><option value="Κ/Α" ${kind==='Κ/Α'?'selected':''}>Κ/Α</option></select><input type="time" class="fixedStart" value="${a.padStart(5,'0')}"><span>–</span><input type="time" class="fixedEnd" value="${b.padStart(5,'0')}"></div>`}).join('')}</div>
  <p class="small">Ειδικότητες</p><div class="checks">${sortedPosts().map(p=>`<label><input type="checkbox" class="empSpec" value="${p.key}" ${e.specialties?.includes(p.key)?'checked':''}> ${esc(p.label)}</label>`).join('')}</div>
  <div class="row" style="margin-top:14px"><button id="empSave" class="primary">Αποθήκευση</button>${e.name?'<button id="empDelete" class="danger">Διαγραφή</button>':''}<button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
+ const fixedRow=i=>document.querySelector(`[data-fixed-day="${i}"]`);
+ const setFixed=(i,kind,start,end)=>{const r=fixedRow(i);r.querySelector('.fixedKind').value=kind;if(start)r.querySelector('.fixedStart').value=start;if(end)r.querySelector('.fixedEnd').value=end};
+ $('copyMondayWeekdays').onclick=()=>{const r=fixedRow(0),kind=r.querySelector('.fixedKind').value,start=r.querySelector('.fixedStart').value,end=r.querySelector('.fixedEnd').value;for(let i=1;i<5;i++)setFixed(i,kind,start,end)};
+ $('weekendOff').onclick=()=>{setFixed(5,'Ρ');setFixed(6,'Ρ')};
+ $('clearFixed').onclick=()=>{for(let i=0;i<7;i++)setFixed(i,'')};
  $('empSave').onclick=async()=>{
    const specs=[...document.querySelectorAll('.empSpec:checked')].map(x=>x.value);const primary=$('empPrimary').value;if(!specs.includes(primary))specs.unshift(primary);
-   const data={...e,name:$('empName').value.trim(),primarySpecialty:primary,specialties:specs,skill:+$('empSkill').value,targetDays:+$('empTarget').value,contractHours:+$('empHours').value,fixedCells:$('empFixed').value.split(',').map(s=>s.trim()).slice(0,7),active:true};
+   const fixedCells=DAYS.map((_,i)=>{const r=fixedRow(i),kind=r.querySelector('.fixedKind').value;return kind==='shift'?`${r.querySelector('.fixedStart').value}-${r.querySelector('.fixedEnd').value}`:kind});
+   const data={...e,name:$('empName').value.trim(),primarySpecialty:primary,specialties:specs,skill:+$('empSkill').value,targetDays:+$('empTarget').value,contractHours:+$('empHours').value,fixedCells,active:true};
    if(!data.name)return alert('Δώσε όνομα.');closeModal();await setDoc(doc(db,'schedule_employees',cleanId(data.id)),data);
  };
  const del=$('empDelete');if(del)del.onclick=async()=>{if(confirm('Διαγραφή εργαζομένου; Το ιστορικό εβδομάδων δεν αλλάζει.')){closeModal();await deleteDoc(doc(db,'schedule_employees',cleanId(e.id)))}};
