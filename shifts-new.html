@@ -87,7 +87,7 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
 import {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,getDoc} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 
-const firebaseConfig = {"apiKey": "AIzaSyD08hLXxTry0Vq_IwsRib5-Chl1_REz9Go", "authDomain": "hrbak-b8476.firebaseapp.com", "projectId": "hrbak-b8476", "storageBucket": "hrbak-b8476.firebasestorage.app", "messagingSenderId": "395175379581", "appId": "1:395175379581:web:01d687b57507e907366714", "measurementId": "G-LFBHEB10VQ"};
+const firebaseConfig = {"apiKey": "AIzaSyD08hLXxTry0Vq_IwsRIb5-Chl1_REz9Go", "authDomain": "hrbak-b8476.firebaseapp.com", "projectId": "hrbak-b8476", "storageBucket": "hrbak-b8476.firebasestorage.app", "messagingSenderId": "395175379581", "appId": "1:395175379581:web:01d687b57507e907366714", "measurementId": "G-LFBHEB10VQ"};
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο','Κυριακή'];
