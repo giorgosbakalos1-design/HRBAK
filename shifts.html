@@ -238,7 +238,7 @@ function renderSchedule(){
  const today=iso(new Date());
  let html=`<tr><th class="name">Εργαζόμενος</th>${DAYS.map((d,i)=>`<th class="${addDays(currentMonday,i)===today?'today':''}">${d}<br>${fmtDate(addDays(currentMonday,i))}</th>`).join('')}</tr>`;
  for(const post of [...posts].sort((a,b)=>(a.sort??0)-(b.sort??0))){
-   html+=`<tr class="postHead"><td colspan="8" class="${post.color==='orange'?'orange':'pink'}"><span class="postLabel">${esc(post.headerLabel||post.label||post.key)}</span></td></tr>`;
+   html+=`<tr class="postHead"><td class="name ${post.color==='orange'?'orange':'pink'}">${esc(post.headerLabel||post.label||post.key)}</td>${Array(7).fill(`<td class="${post.color==='orange'?'orange':'pink'}"></td>`).join('')}</tr>`;
    const pr=rows.filter(r=>r.postKey===post.key).sort((a,b)=>String(a.name||empById(a.employeeId)?.name||'').localeCompare(String(b.name||empById(b.employeeId)?.name||''),'el'));
    if(!pr.length)html+=`<tr><td class="name">—</td>${Array(7).fill('<td></td>').join('')}</tr>`;
    for(const r of pr){
