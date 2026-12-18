@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Εβδομαδιαίο Πρόγραμμα</title>
+<style>
+:root{--pink:#f9a8c9;--pink2:#fce7f3;--orange:#fdba74;--orange2:#ffedd5;--ink:#172033;--muted:#64748b;--line:#cbd5e1;--bg:#f4f6f9;--card:#fff;--blue:#1769aa;--red:#b91c1c;--yellow:#fef3c7;--green:#15803d;--zoom:1}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit}button{border:1px solid #b6c2d2;background:#fff;border-radius:9px;padding:8px 11px;cursor:pointer}button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}button.danger{color:var(--red)}button:disabled{opacity:.45}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:10px 12px}.head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}h1{font-size:20px;margin:0;flex:1}.small{font-size:12px;color:var(--muted)}.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#e2e8f0;font-size:12px}
+nav{display:flex;gap:6px;overflow:auto;padding:8px 12px;background:#eaf0f7}nav button.active{background:var(--ink);color:#fff}
+main{padding:12px;max-width:1500px;margin:auto}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}.hidden{display:none!important}
+.tableWrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:#fff;max-height:calc(100vh - 230px)}
+table{border-collapse:separate;border-spacing:0;min-width:calc(980px * var(--zoom));font-size:calc(13px * var(--zoom))}th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:calc(6px * var(--zoom));text-align:center;white-space:nowrap}th{position:sticky;top:0;z-index:3;background:#e2e8f0}td.name,th.name{position:sticky;left:0;z-index:2;text-align:left;font-weight:650;background:#fff;min-width:calc(180px * var(--zoom))}th.name{z-index:4;background:#e2e8f0}
+tr.postHead td{font-weight:900;text-align:left;letter-spacing:.02em}.pink{background:var(--pink)!important}.orange{background:var(--orange)!important}.pinkSoft{background:var(--pink2)}.orangeSoft{background:var(--orange2)}
+td.cell{cursor:pointer;min-width:calc(105px * var(--zoom))}td.cell:hover{outline:2px solid #93c5fd;outline-offset:-2px}.off{color:#475569;font-weight:700}.leave{color:#7c3aed;font-weight:700}.today{box-shadow:inset 0 0 0 2px #f59e0b}.coverTag{font-size:10px;color:#475569;font-weight:400}
+.warn{padding:9px 11px;border-radius:10px;margin:6px 0}.warn.red{background:#fee2e2;color:#7f1d1d}.warn.yellow{background:var(--yellow);color:#713f12}.warn.green{background:#dcfce7;color:#14532d}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.field input,.field select,.field textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;background:#fff}textarea{min-height:90px}
+.modalBack{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}.modal{background:#fff;width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}@media(min-width:700px){.modalBack{align-items:center}.modal{border-radius:18px}}
+.login{max-width:460px;margin:8vh auto}.checks{display:flex;flex-wrap:wrap;gap:8px}.checks label{border:1px solid var(--line);border-radius:999px;padding:6px 9px}
+@media print{header,nav,.noPrint{display:none!important}main{padding:0}.card{border:0}.tableWrap{overflow:visible;max-height:none;border:0}table{min-width:0;width:100%;font-size:10px}td.name{position:static}th{position:static}}
+</style>
+</head>
+<body>
+<header>
+ <div class="head"><h1>Εβδομαδιαίο Πρόγραμμα</h1><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div id="status" class="small">Φόρτωση…</div>
+</header>
+<nav id="tabs" class="hidden">
+ <button data-tab="schedule" class="active">Πρόγραμμα</button><button data-tab="people">Προσωπικό</button><button data-tab="posts">Πόστα &amp; ωράρια</button><button data-tab="settings">Ρυθμίσεις / Backup</button><button data-tab="users">Χρήστες</button>
+</nav>
+<main>
+ <section id="loginView" class="card login hidden">
+  <h2>Σύνδεση συνεργάτη</h2><p>Συνδέσου με τον Google λογαριασμό που σου έχει εγκρίνει ο διαχειριστής.</p>
+  <button id="loginBtn" class="primary">Σύνδεση με Google</button><div id="loginMsg" class="small"></div>
+ </section>
+ <section id="pendingView" class="card login hidden">
+  <h2>Αναμονή έγκρισης</h2><p>Ο λογαριασμός σου συνδέθηκε, αλλά δεν έχει ακόμη ρόλο πρόσβασης.</p>
+  <p class="small" id="pendingInfo"></p><p>Ζήτησε από τον διαχειριστή να σου δώσει ρόλο admin, editor ή viewer.</p>
+ </section>
+
+ <section id="scheduleView" class="hidden">
+  <div class="card noPrint">
+   <div class="row">
+    <button id="prevWeek">‹</button><select id="weekSelect"></select><button id="nextWeek">›</button>
+    <input type="date" id="weekDate"><button id="goWeek">Εβδομάδα</button>
+    <span class="grow"></span>
+    <button id="zoomOut">−</button><span id="zoomLabel">100%</span><button id="zoomIn">+</button><button id="zoomFit">Fit</button>
+   </div>
+   <div class="row" id="adminActions" style="margin-top:8px">
+    <button id="generateBtn" class="primary">Δημιουργία προγράμματος</button>
+    <button id="publishBtn">Δημοσίευση εβδομάδας</button>
+    <button id="excelBtn">Excel</button><button id="printBtn">Εκτύπωση</button>
+    <span class="small">Ρ = ρεπό · Κ/Α = άδεια · OUT = ρεπό</span>
+   </div>
+   <div id="dayLoads" class="row" style="margin-top:8px"></div>
+  </div>
+  <div id="warnings"></div>
+  <div class="tableWrap" id="tableWrap"><table id="scheduleTable"></table></div>
+ </section>
+
+ <section id="peopleView" class="hidden"><div class="card"><div class="row"><h2 class="grow">Προσωπικό</h2><button id="addEmployee" class="primary">+ Εργαζόμενος</button></div><div id="peopleList"></div></div></section>
+ <section id="postsView" class="hidden"><div class="card"><div class="row"><h2 class="grow">Πόστα &amp; ωράρια</h2><button id="addPost" class="primary">+ Πόστο</button></div><p class="small">Κάθε πόστο έχει δικό του ωράριο, θέσεις, ελάχιστη κάλυψη και ώρες αιχμής.</p><div id="postsList"></div></div></section>
+
+ <section id="settingsView" class="hidden">
+  <div class="card"><h2>Backup / μεταφορά</h2>
+   <p class="small">Το πλήρες backup περιέχει βαθμολογίες και εσωτερικές ρυθμίσεις. Κράτα το μόνο για διαχειριστές.</p>
+   <div class="row"><button id="exportBackup" class="primary">Εξαγωγή backup JSON</button>
+   <label class="pill">Εισαγωγή backup <input id="importFile" type="file" accept=".json,application/json"></label>
+   <button id="seedPosts">Δημιουργία βασικών πόστων</button></div>
+   <div id="importMsg" class="small"></div>
+  </div>
+  <div class="card"><h2>Κανόνες δημιουργίας</h2><ol>
+   <li>Εξαιρέσεις και σταθερά μοτίβα.</li><li>Κανένα πόστο κενό.</li><li>Όχι υπερκάλυψη όσο άλλο πόστο είναι κενό.</li>
+   <li>Δεύτερη ειδικότητα μόνο αν το κύριο πόστο μένει καλυμμένο.</li><li>Στόχοι ημερών κυρίως στο κύριο πόστο.</li>
+   <li>Φόρτος ημέρας και δύναμη στις ώρες αιχμής· η κάλυψη προηγείται της βαθμολογίας.</li></ol>
+  </div>
+ </section>
+
+ <section id="usersView" class="hidden"><div class="card"><h2>Χρήστες &amp; ρόλοι</h2><div id="usersList"></div></div></section>
+</main>
+<div id="modalRoot"></div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+import {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,getDoc} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+
+const firebaseConfig = {"apiKey": "AIzaSyD08hLXXTrY@Vq_IwsRib5-Chll_REz9Go", "authDomain": "hrbak-b8476.firebaseapp.com", "projectId": "hrbak-b8476", "storageBucket": "hrbak-b8476.appspot.com", "messagingSenderId": "395175379581", "appId": "1:395175379581:web:d1d687b57507e907366714", "measurementId": "G-LFBHEB10VQ"};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο','Κυριακή'];
+const DEFAULT_POSTS=[
+ ['artopoieio','Αρτοποιείο','ΑΡΤΟΠΟΙΕΙΟ','pink'],['proetoimasia','Προετοιμασία','ΠΡΟΕΤΟΙΜΑΣΙΑ','pink'],['sandwich','Σάντουιτς','ΣΑΝΤΟΥΙΤΣ','pink'],['zymoti','Ζυμωτή','ΖΥΜΩΤΗ','pink'],
+ ['tameio1','Ταμείο 1','ΤΑΜΕΙΟ 1','orange'],['tameio2','Ταμείο 2','ΤΑΜΕΙΟ 2','orange'],['kafe1','Καφέ 1','ΚΑΦΕ 1','orange'],['kafe2','Καφέ 2','ΚΑΦΕ 2','orange']];
+let user=null, role='pending', unsubs=[], zoom=1;
+let state={employees:[],posts:[],sections:[],weeks:{},published:{},users:[]};
+let currentMonday=mondayOf(new Date());
+
+function iso(d){return d.toISOString().slice(0,10)}
+function parseISO(s){const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))}
+function mondayOf(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-day);return iso(x)}
+function addDays(s,n){const d=parseISO(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)}
+function fmtDate(s){const d=parseISO(s);return `${d.getUTCDate()}/${d.getUTCMonth()+1}/${d.getUTCFullYear()}`}
+function weekLabel(m){return `${fmtDate(m)} – ${fmtDate(addDays(m,6))}`}
+function isAdmin(){return role==='admin'} function canEdit(){return role==='admin'||role==='editor'}
+function setStatus(t){$('status').textContent=t}
+function cleanId(v){return String(v).replace(/[^a-zA-Z0-9_-]/g,'-')}
+function postByKey(k){return state.posts.find(p=>p.key===k)}
+function empById(id){return state.employees.find(e=>String(e.id)===String(id))}
+function sortedPosts(){return [...state.posts].sort((a,b)=>(a.sort??0)-(b.sort??0))}
+function currentWeek(){return state.weeks[currentMonday]||{monday:currentMonday,rows:[],exceptions:{},dayLoads:{}}}
+function isOff(v){return ['Ρ','P','OUT'].includes(String(v||'').trim().toUpperCase())}
+function isLeave(v){return String(v||'').trim().toUpperCase()==='Κ/Α'}
+function isShift(v){return /\d{1,2}:\d{2}/.test(String(v||''))}
+function timeMin(t){const m=String(t).match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null}
+function minTime(m){m=((m%1440)+1440)%1440;return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`}
+function shiftRange(start,hours){const s=timeMin(start);return s==null?start:`${minTime(s)}-${minTime(s+(Number(hours)||8)*60)}`}
+function dayType(i){return i===4?'friday':i===5?'saturday':i===6?'sunday':'weekday'}
+function requiredSlots(post,day){const pos=post.slots?.positions||post.positions||[];const out=[];for(const p of pos){const count=day===5?(p.countSaturday??p.count??1):day===6?(p.countSunday??p.count??1):(p.countWeekday??p.count??1);const start=p.starts?.[dayType(day)]||p.start||'9:00';for(let i=0;i<count;i++)out.push({postKey:post.key,label:p.label||post.label,start})}return out}
+function allRequired(day){return sortedPosts().flatMap(p=>requiredSlots(p,day))}
+
+function show(view){
+ for(const id of ['loginView','pendingView','scheduleView','peopleView','postsView','settingsView','usersView'])$(id).classList.add('hidden');
+ if(view)$(view).classList.remove('hidden');
+ $('tabs').classList.toggle('hidden',!canEdit()&&role!=='viewer');
+ document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('hidden',(role==='viewer'&&b.dataset.tab!=='schedule')||(b.dataset.tab==='users'&&!isAdmin()))});
+ $('adminActions').classList.toggle('hidden',!canEdit());
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));show(b.dataset.tab+'View');renderAll()});
+
+$('loginBtn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code?.includes('popup'))await signInWithRedirect(auth,new GoogleAuthProvider());else $('loginMsg').textContent=e.message}};
+$('logoutBtn').onclick=()=>signOut(auth);
+getRedirectResult(auth).catch(e=>$('loginMsg').textContent=e.message);
+
+onAuthStateChanged(auth,async u=>{
+ unsubs.forEach(f=>f());unsubs=[];user=u;
+ $('logoutBtn').classList.toggle('hidden',!u);
+ if(!u){role='pending';$('userInfo').textContent='';setStatus('Δεν έχεις συνδεθεί.');show('loginView');return}
+ $('userInfo').textContent=u.email||u.displayName||'';
+ const uref=doc(db,'schedule_users',u.uid);
+ const snap=await getDoc(uref).catch(()=>null);
+ if(!snap?.exists())await setDoc(uref,{email:u.email||'',name:u.displayName||'',role:'pending',createdAt:serverTimestamp()},{merge:true}).catch(()=>{});
+ unsubs.push(onSnapshot(uref,s=>{role=s.data()?.role||'pending';$('userInfo').textContent=`${u.email||''} · ${role}`;startListeners()},e=>{setStatus('Σφάλμα πρόσβασης: '+e.message);show('pendingView')}));
+});
+
+function listen(name,fn){unsubs.push(onSnapshot(collection(db,name),s=>{fn(s.docs.map(d=>({docId:d.id,...d.data()})));renderAll()},e=>setStatus(`Σφάλμα ${name}: ${e.message}`)))}
+let listenerRole='';
+function startListeners(){
+ if(listenerRole===role)return;listenerRole=role;
+ // keep auth listener (first), remove data listeners
+ const authUnsub=unsubs[0];unsubs.slice(1).forEach(f=>f());unsubs=[authUnsub];
+ if(role==='pending'){ $('pendingInfo').textContent=`Email: ${user.email||''} · UID: ${user.uid}`;show('pendingView');setStatus('Αναμονή ρόλου.');return}
+ show('scheduleView');
+ if(role==='viewer'){
+   listen('schedule_published',docs=>{state.published=Object.fromEntries(docs.map(d=>[d.monday||d.docId,d]))});
+   setStatus('Συνδεδεμένος · μόνο δημοσιευμένο πρόγραμμα.');
+ }else{
+   listen('schedule_employees',d=>state.employees=d.sort((a,b)=>(a.sort??0)-(b.sort??0)));
+   listen('schedule_posts',d=>state.posts=d);
+   listen('schedule_weeks',d=>state.weeks=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
+   listen('schedule_published',d=>state.published=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
+   unsubs.push(onSnapshot(doc(db,'schedule_settings','main'),s=>{state.sections=s.data()?.sections||[];renderAll()}));
+   if(isAdmin())listen('schedule_users',d=>state.users=d);
+   setStatus('Συνδεδεμένος · συγχρονισμός σε πραγματικό χρόνο.');
+ }
+ renderAll();
+}
+
+function availableWeeks(){
+ const keys=role==='viewer'?Object.keys(state.published):[...new Set([...Object.keys(state.weeks),currentMonday])];
+ return keys.sort();
+}
+function renderWeekControls(){
+ const sel=$('weekSelect');const weeks=availableWeeks();
+ if(role==='viewer'&&weeks.length&&!weeks.includes(currentMonday))currentMonday=weeks[weeks.length-1];
+ sel.innerHTML=weeks.map(w=>`<option value="${w}" ${w===currentMonday?'selected':''}>${weekLabel(w)}</option>`).join('')||`<option value="${currentMonday}">${weekLabel(currentMonday)}</option>`;
+ $('weekDate').value=currentMonday;
+ const loads=currentWeek().dayLoads||{};
+ $('dayLoads').innerHTML=canEdit()?DAYS.map((d,i)=>`<label class="small">${d.slice(0,3)} <select data-load="${i}"><option value="normal">κανονική</option><option value="busy" ${loads[i]==='busy'?'selected':''}>φόρτος</option><option value="light" ${loads[i]==='light'?'selected':''}>χαλαρή</option></select></label>`).join(''):'';
+ document.querySelectorAll('[data-load]').forEach(s=>s.onchange=async()=>{const w=currentWeek();w.dayLoads={...(w.dayLoads||{}),[s.dataset.load]:s.value};await saveWeek(w)});
+}
+$('weekSelect').onchange=e=>{currentMonday=e.target.value;renderAll()};
+$('prevWeek').onclick=()=>{currentMonday=addDays(currentMonday,-7);renderAll()};
+$('nextWeek').onclick=()=>{currentMonday=addDays(currentMonday,7);renderAll()};
+$('goWeek').onclick=()=>{if($('weekDate').value)currentMonday=mondayOf(parseISO($('weekDate').value));renderAll()};
+function setZoom(z){zoom=Math.max(.55,Math.min(1.6,z));document.documentElement.style.setProperty('--zoom',zoom);$('zoomLabel').textContent=Math.round(zoom*100)+'%'}
+$('zoomIn').onclick=()=>setZoom(zoom+.1);$('zoomOut').onclick=()=>setZoom(zoom-.1);$('zoomFit').onclick=()=>setZoom(innerWidth<700?.62:1);
+
+function displayRows(){
+ if(role==='viewer'){const p=state.published[currentMonday];return {posts:p?.posts||[],rows:p?.rows||[]}}
+ const w=currentWeek();const rows=[...(w.rows||[])];
+ // add primary rows for active employees missing from week
+ for(const e of state.employees.filter(e=>e.active!==false)){
+   const primary=e.primarySpecialty||e.specialties?.[0];
+   if(primary&&!rows.some(r=>String(r.employeeId)===String(e.id)&&r.postKey===primary))rows.push({employeeId:e.id,name:e.name,postKey:primary,isCover:false,cells:Array(7).fill('')});
+ }
+ return {posts:sortedPosts(),rows};
+}
+function coverageWarnings(){
+ if(role==='viewer')return[];
+ const w=currentWeek(),out=[];
+ for(let day=0;day<7;day++){
+  for(const post of sortedPosts()){
+   const req=requiredSlots(post,day).length;if(!req)continue;
+   const got=(w.rows||[]).filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).length;
+   if(got<req){
+     const cafe=/καφέ/i.test(post.label||'')&&day<5;
+     out.push({type:cafe?'yellow':'red',text:cafe?`${DAYS[day]} · ${post.label}: ${req-got} θέση καλύπτεται από Μπάκαλο χωρίς βάρδια.`:`${DAYS[day]} · ${post.label}: ΚΕΝΟ (${got}/${req})`});
+   }
+  }
+  // peak beginner warning, never blocks coverage
+  for(const post of sortedPosts()){
+   const sec=state.sections.find(s=>s.name===post.categorySection)||post;
+   for(const win of (sec.peakWindows||post.peakWindows||[])){
+     const a=timeMin(win.start||win[0]),b=timeMin(win.end||win[1]);if(a==null||b==null)continue;
+     const beginners=(w.rows||[]).filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).filter(r=>{const e=empById(r.employeeId);const s=timeMin(r.cells[day]);return e&&(e.skill||0)<=2&&s<b&&(s+(e.contractHours||8)*60)>a});
+     if(beginners.length>=2)out.push({type:'yellow',text:`${DAYS[day]} · ${post.label}: ${beginners.length} αρχάριοι μαζί σε ώρα αιχμής.`});
+   }
+  }
+ }
+ return out;
+}
+function renderSchedule(){
+ renderWeekControls();
+ const {posts,rows}=displayRows();
+ const today=iso(new Date());
+ let html=`<tr><th class="name">Εργαζόμενος</th>${DAYS.map((d,i)=>`<th class="${addDays(currentMonday,i)===today?'today':''}">${d}<br>${fmtDate(addDays(currentMonday,i))}</th>`).join('')}</tr>`;
+ for(const post of [...posts].sort((a,b)=>(a.sort??0)-(b.sort??0))){
+   html+=`<tr class="postHead"><td colspan="8" class="${post.color==='orange'?'orange':'pink'}">${esc(post.headerLabel||post.label||post.key)}</td></tr>`;
+   const pr=rows.filter(r=>r.postKey===post.key).sort((a,b)=>String(a.name||empById(a.employeeId)?.name||'').localeCompare(String(b.name||empById(b.employeeId)?.name||''),'el'));
+   if(!pr.length)html+=`<tr><td class="name">—</td>${Array(7).fill('<td></td>').join('')}</tr>`;
+   for(const r of pr){
+     const e=empById(r.employeeId),name=r.name||e?.name||r.employeeId;
+     html+=`<tr><td class="name ${post.color==='orange'?'orangeSoft':'pinkSoft'}" ${e?.nameColor==='green'?'style="color:var(--green)"':''}>${esc(name)}${r.isCover?' <span class="coverTag">κάλυψη</span>':''}</td>`;
+     for(let day=0;day<7;day++){const v=r.cells?.[day]||'';html+=`<td class="cell ${isOff(v)?'off':isLeave(v)?'leave':''} ${addDays(currentMonday,day)===today?'today':''}" data-emp="${esc(r.employeeId)}" data-post="${esc(r.postKey)}" data-day="${day}">${esc(v)}</td>`}
+     html+='</tr>';
+   }
+ }
+ $('scheduleTable').innerHTML=html;
+ document.querySelectorAll('td.cell').forEach(td=>td.onclick=()=>{if(canEdit())openCellEditor(td.dataset.emp,td.dataset.post,+td.dataset.day)});
+ const warns=coverageWarnings();
+ $('warnings').innerHTML=warns.length?warns.map(w=>`<div class="warn ${w.type}">${esc(w.text)}</div>`).join(''):(role==='viewer'?'':'<div class="warn green">Όλα τα πόστα καλυμμένα για την εβδομάδα.</div>');
+}
+async function saveWeek(w){w.monday=currentMonday;w.updatedAt=serverTimestamp();state.weeks[currentMonday]=w;await setDoc(doc(db,'schedule_weeks',currentMonday),w);renderAll()}
+
+function modal(html){$('modalRoot').innerHTML=`<div class="modalBack"><div class="modal">${html}</div></div>`;$('modalRoot').firstElementChild.onclick=e=>{if(e.target===e.currentTarget)closeModal()}}
+function closeModal(){$('modalRoot').innerHTML=''}
+function openCellEditor(empId,postKey,day){
+ const e=empById(empId),w=structuredClone(currentWeek());let row=w.rows.find(r=>String(r.employeeId)===String(empId)&&r.postKey===postKey);
+ if(!row){row={employeeId:e.id,name:e.name,postKey,isCover:postKey!==e.primarySpecialty,cells:Array(7).fill('')};w.rows.push(row)}
+ const val=row.cells[day]||'';
+ modal(`<h2>${esc(e?.name||empId)} · ${DAYS[day]} ${fmtDate(addDays(currentMonday,day))}</h2>
+ <div class="grid"><div class="field"><label>Πόστο</label><select id="cellPost">${sortedPosts().map(p=>`<option value="${p.key}" ${p.key===postKey?'selected':''}>${esc(p.label)}${e?.primarySpecialty===p.key?' · κύρια':e?.specialties?.includes(p.key)?' · δεύτερη':' · χωρίς ειδικότητα'}</option>`).join('')}</select></div>
+ <div class="field"><label>Τιμή</label><select id="cellKind"><option value="shift">Βάρδια</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option><option value="">Κενό</option></select></div>
+ <div class="field"><label>Έναρξη</label><input id="cellStart" type="time" value="${(val.match(/(\d{1,2}:\d{2})/)||[])[1]||'9:00'}"></div>
+ <div class="field"><label>Λήξη</label><input id="cellEnd" type="time" value="${(val.match(/-(\d{1,2}:\d{2})/)||[])[1]||'17:00'}"></div></div>
+ <p class="small">Εξαίρεση ημέρας: <select id="cellException"><option value="">καμία</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option></select></p>
+ <div class="row"><button id="cellSave" class="primary">Αποθήκευση</button><button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
+ $('cellKind').value=isShift(val)?'shift':val;
+ $('cellSave').onclick=async()=>{
+   const newPost=$('cellPost').value,kind=$('cellKind').value;
+   const newVal=kind==='shift'?`${$('cellStart').value}-${$('cellEnd').value}`:kind;
+   if(newPost!==postKey){row.cells[day]='';let nr=w.rows.find(r=>String(r.employeeId)===String(empId)&&r.postKey===newPost);if(!nr){nr={employeeId:e.id,name:e.name,postKey:newPost,isCover:newPost!==e.primarySpecialty,cells:Array(7).fill('')};w.rows.push(nr)}nr.cells[day]=newVal}
+   else row.cells[day]=newVal;
+   w.exceptions=w.exceptions||{};const ex=$('cellException').value;const key=`${empId}:${day}`;if(ex)w.exceptions[key]=ex;else delete w.exceptions[key];
+   closeModal();await saveWeek(w);
+ };
+}
+
+function fixedValue(e,day,w){
+ const ex=w.exceptions?.[`${e.id}:${day}`];if(ex)return ex;
+ const f=e.fixedCells||e.fixedPattern;if(Array.isArray(f)&&f[day])return f[day];
+ return '';
+}
+function generateWeek(){
+ const w={monday:currentMonday,rows:[],exceptions:currentWeek().exceptions||{},dayLoads:currentWeek().dayLoads||{}};
+ const emps=state.employees.filter(e=>e.active!==false&&(e.targetDays??5)>0);
+ const worked=Object.fromEntries(emps.map(e=>[e.id,0])), assignedDay=new Set(), rowMap=new Map();
+ const getRow=(e,postKey)=>{const k=e.id+'|'+postKey;if(!rowMap.has(k)){const r={employeeId:e.id,name:e.name,postKey,isCover:postKey!==e.primarySpecialty,cells:Array(7).fill('')};rowMap.set(k,r);w.rows.push(r)}return rowMap.get(k)};
+ // exceptions / fixed off-leave markers on primary rows
+ for(const e of emps)for(let day=0;day<7;day++){const v=fixedValue(e,day,w);const primary=e.primarySpecialty||e.specialties?.[0]||sortedPosts()[0]?.key;if(v&&!isShift(v))getRow(e,primary).cells[day]=v;else if(isShift(v)){getRow(e,primary).cells[day]=v;assignedDay.add(e.id+':'+day);worked[e.id]++}}
+ const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&(worked[e.id]<(e.targetDays??5))};
+ const score=(e,day,slot,primary)=>{
+   let s=primary?0:100;
+   s+=(worked[e.id]/(e.targetDays||5))*40;
+   if(w.dayLoads?.[day]==='busy')s-=(e.skill||3)*3;
+   if(w.dayLoads?.[day]==='light')s+=(e.skill||3);
+   return s;
+ };
+ const assign=(e,day,slot)=>{getRow(e,slot.postKey).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
+ for(let day=0;day<7;day++){
+   const slots=allRequired(day), unfilled=[];
+   // primary first, scarce posts first
+   const ordered=[...slots].sort((a,b)=>emps.filter(e=>canWork(e,day)&&e.primarySpecialty===a.postKey).length-emps.filter(e=>canWork(e,day)&&e.primarySpecialty===b.postKey).length);
+   for(const slot of ordered){
+     const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===slot.postKey).sort((a,b)=>score(a,day,slot,true)-score(b,day,slot,true));
+     if(c[0])assign(c[0],day,slot);else unfilled.push(slot);
+   }
+   for(const slot of unfilled){
+     const c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(slot.postKey)).filter(e=>{
+       const mainReq=requiredSlots(postByKey(e.primarySpecialty)||{key:e.primarySpecialty},day).length;
+       const mainGot=w.rows.filter(r=>r.postKey===e.primarySpecialty&&isShift(r.cells[day])).length;
+       return mainGot>=mainReq;
+     }).sort((a,b)=>score(a,day,slot,false)-score(b,day,slot,false));
+     if(c[0])assign(c[0],day,slot);
+   }
+ }
+ // target days in primary post after required coverage attempted everywhere
+ for(const e of emps){
+   const days=[0,1,2,3,4,5,6].sort((a,b)=>({busy:0,normal:1,light:2}[w.dayLoads?.[a]||'normal']-{busy:0,normal:1,light:2}[w.dayLoads?.[b]||'normal']));
+   for(const day of days){
+     if(worked[e.id]>=(e.targetDays??5))break;
+     if(!canWork(e,day))continue;
+     const post=postByKey(e.primarySpecialty);if(!post)continue;
+     const slot=requiredSlots(post,day)[0]||{postKey:post.key,start:'9:00'};
+     assign(e,day,slot);
+   }
+   // mark remaining free days Ρ on primary row
+   const primary=e.primarySpecialty||e.specialties?.[0];if(primary){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}
+ }
+ return w;
+}
+$('generateBtn').onclick=async()=>{if(!confirm('Να δημιουργηθεί νέο πρόγραμμα για την εβδομάδα; Οι χειροκίνητες αλλαγές της εβδομάδας θα αντικατασταθούν.'))return;await saveWeek(generateWeek())};
+$('publishBtn').onclick=async()=>{
+ const w=currentWeek();
+ const clean={monday:currentMonday,publishedAt:serverTimestamp(),posts:sortedPosts().map(p=>({key:p.key,label:p.label,headerLabel:p.headerLabel,color:p.color,sort:p.sort||0})),rows:(w.rows||[]).map(r=>({employeeId:r.employeeId,name:r.name||empById(r.employeeId)?.name||'',postKey:r.postKey,isCover:!!r.isCover,cells:r.cells||[]}))};
+ await setDoc(doc(db,'schedule_published',currentMonday),clean);alert('Η εβδομάδα δημοσιεύτηκε για ανάγνωση, χωρίς βαθμολογίες.');
+};
+function cleanTableHTML(){
+ const {posts,rows}=displayRows();let h=`<h2>Εβδομαδιαίο Πρόγραμμα ${weekLabel(currentMonday)}</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>Εργαζόμενος</th>${DAYS.map((d,i)=>`<th>${d} ${fmtDate(addDays(currentMonday,i))}</th>`).join('')}</tr>`;
+ for(const p of posts){h+=`<tr><td colspan="8" style="background:${p.color==='orange'?'#fdba74':'#f9a8c9'};font-weight:bold">${esc(p.headerLabel||p.label)}</td></tr>`;
+  for(const r of rows.filter(r=>r.postKey===p.key))h+=`<tr><td>${esc(r.name||empById(r.employeeId)?.name||'')}</td>${Array.from({length:7},(_,i)=>`<td>${esc(r.cells?.[i]||'')}</td>`).join('')}</tr>`}
+ return h+'</table>';
+}
+$('excelBtn').onclick=()=>{const blob=new Blob(['\ufeff<html><head><meta charset="utf-8"></head><body>'+cleanTableHTML()+'</body></html>'],{type:'application/vnd.ms-excel'});download(blob,`programma-${currentMonday}.xls`)};
+$('printBtn').onclick=()=>print();
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+function renderPeople(){
+ $('peopleList').innerHTML=state.employees.map(e=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><div class="grow"><b>${esc(e.name)}</b> <span class="small">${esc(postByKey(e.primarySpecialty)?.label||'—')} · ειδικότητες: ${esc((e.specialties||[]).map(k=>postByKey(k)?.label||k).join(', '))}</span><br><span class="small">Βαθμολογία ${e.skill||'—'}/5 · ${e.targetDays??5} ημέρες · ${e.contractHours||8} ώρες</span></div><button data-edit-emp="${e.id}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν εργαζόμενοι. Κάνε εισαγωγή backup.</p>';
+ document.querySelectorAll('[data-edit-emp]').forEach(b=>b.onclick=()=>openEmployeeEditor(empById(b.dataset.editEmp)));
+}
+$('addEmployee').onclick=()=>openEmployeeEditor(null);
+function openEmployeeEditor(e){
+ e=e||{id:'emp-'+Date.now(),name:'',specialties:[],primarySpecialty:sortedPosts()[0]?.key,skill:3,targetDays:5,contractHours:8,active:true,sort:state.employees.length,fixedCells:Array(7).fill('')};
+ modal(`<h2>${e.name?'Επεξεργασία':'Νέος'} εργαζόμενος</h2><div class="grid">
+ <div class="field"><label>Όνομα</label><input id="empName" value="${esc(e.name)}"></div>
+ <div class="field"><label>Κύρια ειδικότητα</label><select id="empPrimary">${sortedPosts().map(p=>`<option value="${p.key}" ${e.primarySpecialty===p.key?'selected':''}>${esc(p.label)}</option>`).join('')}</select></div>
+ <div class="field"><label>Βαθμολογία 1–5 (μόνο admin/editor)</label><input id="empSkill" type="number" min="1" max="5" value="${e.skill||3}"></div>
+ <div class="field"><label>Ημέρες / εβδομάδα</label><input id="empTarget" type="number" min="0" max="7" value="${e.targetDays??5}"></div>
+ <div class="field"><label>Ώρες σύμβασης</label><input id="empHours" type="number" min="1" max="12" step="0.5" value="${e.contractHours||8}"></div>
+ <div class="field"><label>Σταθερό μοτίβο Δευ–Κυρ, χωρισμένο με κόμμα</label><input id="empFixed" value="${esc((e.fixedCells||[]).join(','))}" placeholder="Ρ,,,,,Ρ,Ρ"></div></div>
+ <p class="small">Ειδικότητες</p><div class="checks">${sortedPosts().map(p=>`<label><input type="checkbox" class="empSpec" value="${p.key}" ${e.specialties?.includes(p.key)?'checked':''}> ${esc(p.label)}</label>`).join('')}</div>
+ <div class="row" style="margin-top:14px"><button id="empSave" class="primary">Αποθήκευση</button>${e.name?'<button id="empDelete" class="danger">Διαγραφή</button>':''}<button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
+ $('empSave').onclick=async()=>{
+   const specs=[...document.querySelectorAll('.empSpec:checked')].map(x=>x.value);const primary=$('empPrimary').value;if(!specs.includes(primary))specs.unshift(primary);
+   const data={...e,name:$('empName').value.trim(),primarySpecialty:primary,specialties:specs,skill:+$('empSkill').value,targetDays:+$('empTarget').value,contractHours:+$('empHours').value,fixedCells:$('empFixed').value.split(',').map(s=>s.trim()).slice(0,7),active:true};
+   if(!data.name)return alert('Δώσε όνομα.');closeModal();await setDoc(doc(db,'schedule_employees',cleanId(data.id)),data);
+ };
+ const del=$('empDelete');if(del)del.onclick=async()=>{if(confirm('Διαγραφή εργαζομένου; Το ιστορικό εβδομάδων δεν αλλάζει.')){closeModal();await deleteDoc(doc(db,'schedule_employees',cleanId(e.id)))}};
+}
+
+function renderPosts(){
+ $('postsList').innerHTML=sortedPosts().map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><span class="pill ${p.color==='orange'?'orange':'pink'}">${esc(p.headerLabel||p.label)}</span><div class="grow small">${esc(JSON.stringify(p.slots?.hours||{}))}<br>Θέσεις: ${esc((p.slots?.positions||[]).map(x=>x.label).join(', '))} · κάλυψη ${p.coverageMin??0}–${p.coverageMax??99} · αιχμές ${esc(JSON.stringify(p.peakWindows||[]))}</div><button data-edit-post="${p.key}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν πόστα.</p>';
+ document.querySelectorAll('[data-edit-post]').forEach(b=>b.onclick=()=>openPostEditor(postByKey(b.dataset.editPost)));
+}
+$('addPost').onclick=()=>openPostEditor(null);
+function openPostEditor(p){
+ p=p||{key:'post-'+Date.now(),label:'',headerLabel:'',color:'pink',sort:state.posts.length,slots:{hours:{weekday:{open:'9:00',close:'17:00'},friday:{open:'9:00',close:'17:00'},saturday:{open:'9:00',close:'17:00'},sunday:{open:'9:30',close:'17:30'}},positions:[{id:'pos-1',label:'Θέση 1',starts:{weekday:'9:00',friday:'9:00',saturday:'9:00',sunday:'9:30'},countWeekday:1,countSaturday:1,countSunday:1}]},coverageMin:1,coverageMax:99,peakWindows:[]};
+ modal(`<h2>${p.label?'Επεξεργασία':'Νέο'} πόστο</h2><div class="grid">
+ <div class="field"><label>Όνομα</label><input id="postLabel" value="${esc(p.label)}"></div>
+ <div class="field"><label>Επικεφαλίδα</label><input id="postHeader" value="${esc(p.headerLabel||p.label)}"></div>
+ <div class="field"><label>Χρώμα</label><select id="postColor"><option value="pink" ${p.color==='pink'?'selected':''}>Ροζ</option><option value="orange" ${p.color==='orange'?'selected':''}>Πορτοκαλί</option></select></div>
+ <div class="field"><label>Σειρά</label><input id="postSort" type="number" value="${p.sort||0}"></div>
+ <div class="field"><label>Ελάχιστη κάλυψη</label><input id="postMin" type="number" value="${p.coverageMin??0}"></div>
+ <div class="field"><label>Μέγιστη κάλυψη</label><input id="postMax" type="number" value="${p.coverageMax??99}"></div></div>
+ <div class="field"><label>Ώρες αιχμής JSON, π.χ. [{"start":"10:00","end":"14:00"}]</label><textarea id="postPeak">${esc(JSON.stringify(p.peakWindows||[],null,2))}</textarea></div>
+ <div class="field"><label>Ωράριο & θέσεις JSON</label><textarea id="postSlots" style="min-height:180px">${esc(JSON.stringify(p.slots||{},null,2))}</textarea></div>
+ <div class="row"><button id="postSave" class="primary">Αποθήκευση</button>${p.label?'<button id="postDelete" class="danger">Διαγραφή</button>':''}<button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
+ $('postSave').onclick=async()=>{try{
+   const data={...p,label:$('postLabel').value.trim(),headerLabel:$('postHeader').value.trim(),color:$('postColor').value,sort:+$('postSort').value,coverageMin:+$('postMin').value,coverageMax:+$('postMax').value,peakWindows:JSON.parse($('postPeak').value||'[]'),slots:JSON.parse($('postSlots').value||'{}')};
+   if(!data.label)return alert('Δώσε όνομα πόστου.');closeModal();await setDoc(doc(db,'schedule_posts',cleanId(data.key)),data);
+ }catch(e){alert('Λάθος JSON: '+e.message)}};
+ const del=$('postDelete');if(del)del.onclick=async()=>{
+   if(state.employees.some(e=>e.specialties?.includes(p.key))||Object.values(state.weeks).some(w=>w.rows?.some(r=>r.postKey===p.key)))return alert('Δεν διαγράφεται: χρησιμοποιείται από εργαζόμενο ή αποθηκευμένη εβδομάδα.');
+   if(confirm('Διαγραφή πόστου;')){closeModal();await deleteDoc(doc(db,'schedule_posts',cleanId(p.key)))}
+ };
+}
+$('seedPosts').onclick=async()=>{
+ const batch=writeBatch(db);
+ DEFAULT_POSTS.forEach(([key,label,header,color],i)=>batch.set(doc(db,'schedule_posts',key),{key,label,headerLabel:header,color,sort:i,coverageMin:1,coverageMax:99,peakWindows:[],slots:defaultSlots(key)}));
+ await batch.commit();alert('Τα βασικά πόστα δημιουργήθηκαν.');
+};
+function defaultSlots(key){
+ const one=(label,wd,fr,sa,su)=>({hours:{weekday:{open:wd,close:'21:30'},friday:{open:fr,close:'23:30'},saturday:{open:sa,close:'23:30'},sunday:{open:su,close:'20:30'}},positions:[{id:key+'-1',label,starts:{weekday:wd,friday:fr,saturday:sa,sunday:su},countWeekday:1,countSaturday:1,countSunday:1}]});
+ if(key==='zymoti')return one('Ζυμωτή','13:30','15:30','15:30','12:30');
+ if(key==='proetoimasia')return {hours:{weekday:{open:'9:00',close:'17:00'},friday:{open:'9:00',close:'17:00'},saturday:{open:'9:00',close:'17:00'},sunday:{open:'9:30',close:'17:30'}},positions:[{id:'prep-1',label:'Προετοιμασία',starts:{weekday:'9:00',friday:'9:00',saturday:'9:00',sunday:'9:30'},countWeekday:1,countSaturday:1,countSunday:1}]};
+ if(key==='sandwich')return {hours:{weekday:{open:'9:30',close:'21:30'},friday:{open:'9:30',close:'21:30'},saturday:{open:'9:30',close:'21:30'},sunday:{open:'9:30',close:'20:30'}},positions:[{id:'sand-am',label:'Πρωινή',starts:{weekday:'9:30',friday:'9:30',saturday:'9:30',sunday:'9:30'},countWeekday:1,countSaturday:1,countSunday:1},{id:'sand-pm',label:'Απογευματινή',starts:{weekday:'13:30',friday:'13:30',saturday:'13:30',sunday:'12:30'},countWeekday:1,countSaturday:1,countSunday:1}]};
+ return one('Θέση 1','9:00','9:00','9:00','9:30');
+}
+
+function renderUsers(){
+ if(!isAdmin())return;
+ $('usersList').innerHTML=state.users.map(u=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><div class="grow"><b>${esc(u.name||u.email||u.docId)}</b><br><span class="small">${esc(u.email||'')} · ${esc(u.docId)}</span></div><select data-role="${u.docId}">${['pending','viewer','editor','admin'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select></div>`).join('')||'<p>Δεν υπάρχουν χρήστες ακόμη.</p>';
+ document.querySelectorAll('[data-role]').forEach(s=>s.onchange=()=>updateDoc(doc(db,'schedule_users',s.dataset.role),{role:s.value}));
+}
+function renderAll(){if(role==='pending')return;renderSchedule();if(canEdit()){renderPeople();renderPosts();renderUsers()}}
+
+function normalizeBackup(raw){
+ const root=raw.data||raw.state||raw.backup||raw;
+ const arr=v=>Array.isArray(v)?v:Object.entries(v||{}).map(([k,x])=>({monday:k,...x}));
+ const employees=arr(root.employees||root.staff||[]);
+ const posts=arr(root.posts||[]);
+ const sections=arr(root.sections||[]);
+ const postSlots=root.postSlots||root.post_slots||{};
+ const weeksRaw=arr(root.weeks||root.schedules||[]);
+ const weeks=weeksRaw.map(w=>({monday:w.monday||w.weekStart||w.id,rows:w.rows||w.entries||[],exceptions:w.exceptions||{},dayLoads:w.dayLoads||w.day_loads||{}}));
+ // exceptions/dayLoads may be top-level arrays
+ for(const ex of arr(root.exceptions||[])){const w=weeks.find(x=>x.monday===ex.monday);if(w)w.exceptions[`${ex.employeeId}:${ex.day}`]=ex.value}
+ for(const dl of arr(root.dayLoads||root.day_loads||[])){const w=weeks.find(x=>x.monday===dl.monday);if(w)w.dayLoads[dl.day]=dl.load||dl.value}
+ const normPosts=posts.map((p,i)=>{const sec=sections.find(s=>s.name===p.categorySection||s.id===p.sectionId)||{};return {...p,key:p.key||p.id||cleanId(p.label||('post-'+i)),sort:p.sort??i,slots:p.slots||postSlots[p.key]||postSlots[p.id]||defaultSlots(p.key),coverageMin:p.coverageMin??sec.coverageMin??0,coverageMax:p.coverageMax??sec.coverageMax??99,peakWindows:p.peakWindows||sec.peakWindows||[]}});
+ return {employees,posts:normPosts,sections,weeks};
+}
+$('exportBackup').onclick=()=>{
+ if(!isAdmin())return alert('Μόνο ο διαχειριστής εξάγει πλήρες backup.');
+ const data={schema:'hrbak-shifts-backup-v1',exportedAt:new Date().toISOString(),posts:state.posts,sections:state.sections,employees:state.employees,weeks:Object.values(state.weeks)};
+ download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'hrbak-shifts-backup.json');
+};
+$('importFile').onchange=async e=>{
+ if(!isAdmin())return alert('Μόνο ο διαχειριστής κάνει εισαγωγή backup.');
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const data=normalizeBackup(JSON.parse(await file.text()));
+  const rows=data.weeks.reduce((n,w)=>n+(w.rows?.length||0),0);
+  if(!confirm(`Εισαγωγή: ${data.employees.length} εργαζόμενοι, ${data.posts.length} πόστα, ${data.weeks.length} εβδομάδες, ${rows} γραμμές. Να συνεχίσω;`))return;
+  const batch=writeBatch(db);
+  data.employees.forEach(emp=>batch.set(doc(db,'schedule_employees',cleanId(emp.id)),emp));
+  data.posts.forEach(p=>batch.set(doc(db,'schedule_posts',cleanId(p.key)),p));
+  data.weeks.forEach(w=>{if(w.monday)batch.set(doc(db,'schedule_weeks',w.monday),w)});
+  batch.set(doc(db,'schedule_settings','main'),{sections:data.sections,schema:'hrbak-shifts-v1',updatedAt:serverTimestamp()},{merge:true});
+  await batch.commit();$('importMsg').textContent=`Η εισαγωγή ολοκληρώθηκε: ${data.employees.length} εργαζόμενοι, ${data.posts.length} πόστα, ${data.weeks.length} εβδομάδες, ${rows} γραμμές.`;
+ }catch(err){$('importMsg').textContent='Σφάλμα εισαγωγής: '+err.message}
+};
+setZoom(innerWidth<700?.62:1);
+</script>
+</body>
+</html>
