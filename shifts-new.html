@@ -416,7 +416,8 @@ function normalizeBackup(raw){
  const sections=arr(root.sections||[]);
  const postSlots=root.postSlots||root.post_slots||{};
  const weeksRaw=arr(root.weeks||root.schedules||[]);
- const weeks=weeksRaw.map(w=>({monday:w.monday||w.weekStart||w.id,rows:w.rows||w.entries||[],exceptions:w.exceptions||{},dayLoads:w.dayLoads||w.day_loads||{}}));
+ const weekRows=arr(root.weekRows||root.week_rows||[]);
+ const weeks=weeksRaw.map(w=>({monday:w.monday||w.weekStart||w.id,rows:w.rows||w.entries||weekRows.filter(r=>String(r.weekId)===String(w.id)).sort((a,b)=>(a.sort||0)-(b.sort||0)),exceptions:w.exceptions||{},dayLoads:w.dayLoads||w.day_loads||{}}));
  // exceptions/dayLoads may be top-level arrays
  for(const ex of arr(root.exceptions||[])){const w=weeks.find(x=>x.monday===ex.monday);if(w)w.exceptions[`${ex.employeeId}:${ex.day}`]=ex.value}
  for(const dl of arr(root.dayLoads||root.day_loads||[])){const w=weeks.find(x=>x.monday===dl.monday);if(w)w.dayLoads[dl.day]=dl.load||dl.value}
