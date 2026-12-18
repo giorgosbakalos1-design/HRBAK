@@ -96,7 +96,7 @@ const DAYS=['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Πα�
 const DEFAULT_POSTS=[
  ['artopoieio','Αρτοποιείο','ΑΡΤΟΠΟΙΕΙΟ','pink'],['proetoimasia','Προετοιμασία','ΠΡΟΕΤΟΙΜΑΣΙΑ','pink'],['sandwich','Σάντουιτς','ΣΑΝΤΟΥΙΤΣ','pink'],['zymoti','Ζυμωτή','ΖΥΜΩΤΗ','pink'],
  ['tameio1','Ταμείο 1','ΤΑΜΕΙΟ 1','orange'],['tameio2','Ταμείο 2','ΤΑΜΕΙΟ 2','orange'],['kafe1','Καφέ 1','ΚΑΦΕ 1','orange'],['kafe2','Καφέ 2','ΚΑΦΕ 2','orange']];
-let user=null, role='pending', unsubs=[], zoom=1;
+let user=null, role='pending', allowedPosts=[], unsubs=[], zoom=1;
 let state={employees:[],posts:[],sections:[],weeks:{},published:{},users:[]};
 let currentMonday=mondayOf(new Date());
 
@@ -106,7 +106,7 @@ function mondayOf(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.ge
 function addDays(s,n){const d=parseISO(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)}
 function fmtDate(s){const d=parseISO(s);return `${d.getUTCDate()}/${d.getUTCMonth()+1}/${d.getUTCFullYear()}`}
 function weekLabel(m){return `${fmtDate(m)} – ${fmtDate(addDays(m,6))}`}
-function isAdmin(){return role==='admin'} function canEdit(){return role==='admin'||role==='editor'}
+function isAdmin(){return role==='admin'} function canEdit(){return role==='admin'||role==='editor'} function isPostAdmin(){return role==='post_admin'} function canEditPost(k){return canEdit()||(isPostAdmin()&&allowedPosts.includes(k))} function roleLabel(r){return {admin:'admin',editor:'editor',viewer:'viewer',pending:'pending',post_admin:'διαχειριστής πόστου'}[r]||r}
 function setStatus(t){$('status').textContent=t}
 function cleanId(v){return String(v).replace(/[^a-zA-Z0-9_-]/g,'-')}
 function postByKey(k){return state.posts.find(p=>p.key===k)}
@@ -126,9 +126,11 @@ function allRequired(day){return sortedPosts().flatMap(p=>requiredSlots(p,day))}
 function show(view){
  for(const id of ['loginView','pendingView','scheduleView','peopleView','postsView','settingsView','usersView'])$(id).classList.add('hidden');
  if(view)$(view).classList.remove('hidden');
- $('tabs').classList.toggle('hidden',!canEdit()&&role!=='viewer');
- document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('hidden',(role==='viewer'&&b.dataset.tab!=='schedule')||(b.dataset.tab==='users'&&!isAdmin()))});
- $('adminActions').classList.toggle('hidden',!canEdit());
+ $('tabs').classList.toggle('hidden',!canEdit()&&role!=='viewer'&&!isPostAdmin());
+ document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('hidden',((role==='viewer'||isPostAdmin())&&b.dataset.tab!=='schedule')||(b.dataset.tab==='users'&&!isAdmin()))});
+ $('adminActions').classList.toggle('hidden',!canEdit()&&!isPostAdmin());
+ $('publishBtn').classList.toggle('hidden',!canEdit());
+ $('generateBtn').textContent=isPostAdmin()?`Δημιουργία ${allowedPosts.map(k=>postByKey(k)?.label||k).join(', ')}`:'Δημιουργία προγράμματος';
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));show(b.dataset.tab+'View');renderAll()});
 
@@ -144,13 +146,15 @@ onAuthStateChanged(auth,async u=>{
  const uref=doc(db,'schedule_users',u.uid);
  const snap=await getDoc(uref).catch(()=>null);
  if(!snap?.exists())await setDoc(uref,{email:u.email||'',name:u.displayName||'',role:'pending',createdAt:serverTimestamp()},{merge:true}).catch(()=>{});
- unsubs.push(onSnapshot(uref,s=>{role=s.data()?.role||'pending';$('userInfo').textContent=`${u.email||''} · ${role}`;startListeners()},e=>{setStatus('Σφάλμα πρόσβασης: '+e.message);show('pendingView')}));
+ unsubs.push(onSnapshot(uref,s=>{role=s.data()?.role||'pending';allowedPosts=s.data()?.allowedPosts||(s.data()?.postKey?[s.data().postKey]:[]);$('userInfo').textContent=`${u.email||''} · ${roleLabel(role)}${isPostAdmin()?' · '+allowedPosts.join(', '):''}`;startListeners()},e=>{setStatus('Σφάλμα πρόσβασης: '+e.message);show('pendingView')}));
 });
 
 function listen(name,fn){unsubs.push(onSnapshot(collection(db,name),s=>{fn(s.docs.map(d=>({docId:d.id,...d.data()})));renderAll()},e=>setStatus(`Σφάλμα ${name}: ${e.message}`)))}
+let directoryTimer=null;
+function syncDirectory(){if(!canEdit())return;clearTimeout(directoryTimer);directoryTimer=setTimeout(()=>{const employees=state.employees.map(({skill,...e})=>e);setDoc(doc(db,'schedule_directory','main'),{employees,posts:state.posts,sections:state.sections,updatedAt:serverTimestamp()}).catch(()=>{})},600)}
 let listenerRole='';
 function startListeners(){
- if(listenerRole===role)return;listenerRole=role;
+ const listenerKey=role+':'+allowedPosts.join(',');if(listenerRole===listenerKey)return;listenerRole=listenerKey;
  // keep auth listener (first), remove data listeners
  const authUnsub=unsubs[0];unsubs.slice(1).forEach(f=>f());unsubs=[authUnsub];
  if(role==='pending'){ $('pendingInfo').textContent=`Email: ${user.email||''} · UID: ${user.uid}`;show('pendingView');setStatus('Αναμονή ρόλου.');return}
@@ -158,12 +162,16 @@ function startListeners(){
  if(role==='viewer'){
    listen('schedule_published',docs=>{state.published=Object.fromEntries(docs.map(d=>[d.monday||d.docId,d]))});
    setStatus('Συνδεδεμένος · μόνο δημοσιευμένο πρόγραμμα.');
+ }else if(isPostAdmin()){
+   unsubs.push(onSnapshot(doc(db,'schedule_directory','main'),s=>{state.employees=(s.data()?.employees||[]).sort((a,b)=>(a.sort??0)-(b.sort??0));state.posts=s.data()?.posts||[];state.sections=s.data()?.sections||[];renderAll()},e=>setStatus('Σφάλμα directory: '+e.message)));
+   listen('schedule_weeks',d=>state.weeks=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
+   setStatus('Συνδεδεμένος · διαχειριστής πόστου · συγχρονισμός σε πραγματικό χρόνο.');
  }else{
-   listen('schedule_employees',d=>state.employees=d.sort((a,b)=>(a.sort??0)-(b.sort??0)));
-   listen('schedule_posts',d=>state.posts=d);
+   listen('schedule_employees',d=>{state.employees=d.sort((a,b)=>(a.sort??0)-(b.sort??0));syncDirectory()});
+   listen('schedule_posts',d=>{state.posts=d;syncDirectory()});
    listen('schedule_weeks',d=>state.weeks=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
    listen('schedule_published',d=>state.published=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
-   unsubs.push(onSnapshot(doc(db,'schedule_settings','main'),s=>{state.sections=s.data()?.sections||[];renderAll()}));
+   unsubs.push(onSnapshot(doc(db,'schedule_settings','main'),s=>{state.sections=s.data()?.sections||[];syncDirectory();renderAll()}));
    if(isAdmin())listen('schedule_users',d=>state.users=d);
    setStatus('Συνδεδεμένος · συγχρονισμός σε πραγματικό χρόνο.');
  }
@@ -198,13 +206,13 @@ function displayRows(){
    const primary=e.primarySpecialty||e.specialties?.[0];
    if(primary&&!rows.some(r=>String(r.employeeId)===String(e.id)&&r.postKey===primary))rows.push({employeeId:e.id,name:e.name,postKey:primary,isCover:false,cells:Array(7).fill('')});
  }
- return {posts:sortedPosts(),rows};
+ return {posts:isPostAdmin()?sortedPosts().filter(p=>allowedPosts.includes(p.key)):sortedPosts(),rows:isPostAdmin()?rows.filter(r=>allowedPosts.includes(r.postKey)):rows};
 }
 function coverageWarnings(){
  if(role==='viewer')return[];
  const w=currentWeek(),out=[];
  for(let day=0;day<7;day++){
-  for(const post of sortedPosts()){
+  for(const post of sortedPosts().filter(p=>!isPostAdmin()||allowedPosts.includes(p.key))){
    const req=requiredSlots(post,day).length;if(!req)continue;
    const got=(w.rows||[]).filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).length;
    if(got<req){
@@ -213,7 +221,7 @@ function coverageWarnings(){
    }
   }
   // peak beginner warning, never blocks coverage
-  for(const post of sortedPosts()){
+  for(const post of sortedPosts().filter(p=>!isPostAdmin()||allowedPosts.includes(p.key))){
    const sec=state.sections.find(s=>s.name===post.categorySection)||post;
    for(const win of (sec.peakWindows||post.peakWindows||[])){
      const a=timeMin(win.start||win[0]),b=timeMin(win.end||win[1]);if(a==null||b==null)continue;
@@ -241,7 +249,7 @@ function renderSchedule(){
    }
  }
  $('scheduleTable').innerHTML=html;
- document.querySelectorAll('td.cell').forEach(td=>td.onclick=()=>{if(canEdit())openCellEditor(td.dataset.emp,td.dataset.post,+td.dataset.day)});
+ document.querySelectorAll('td.cell').forEach(td=>td.onclick=()=>{if(canEditPost(td.dataset.post))openCellEditor(td.dataset.emp,td.dataset.post,+td.dataset.day)});
  const warns=coverageWarnings();
  $('warnings').innerHTML=warns.length?warns.map(w=>`<div class="warn ${w.type}">${esc(w.text)}</div>`).join(''):(role==='viewer'?'':'<div class="warn green">Όλα τα πόστα καλυμμένα για την εβδομάδα.</div>');
 }
@@ -250,11 +258,12 @@ async function saveWeek(w){w.monday=currentMonday;w.updatedAt=serverTimestamp();
 function modal(html){$('modalRoot').innerHTML=`<div class="modalBack"><div class="modal">${html}</div></div>`;$('modalRoot').firstElementChild.onclick=e=>{if(e.target===e.currentTarget)closeModal()}}
 function closeModal(){$('modalRoot').innerHTML=''}
 function openCellEditor(empId,postKey,day){
+ if(!canEditPost(postKey))return alert('Δεν έχεις δικαίωμα σε αυτό το πόστο.');
  const e=empById(empId),w=structuredClone(currentWeek());let row=w.rows.find(r=>String(r.employeeId)===String(empId)&&r.postKey===postKey);
  if(!row){row={employeeId:e.id,name:e.name,postKey,isCover:postKey!==e.primarySpecialty,cells:Array(7).fill('')};w.rows.push(row)}
  const val=row.cells[day]||'';
  modal(`<h2>${esc(e?.name||empId)} · ${DAYS[day]} ${fmtDate(addDays(currentMonday,day))}</h2>
- <div class="grid"><div class="field"><label>Πόστο</label><select id="cellPost">${sortedPosts().map(p=>`<option value="${p.key}" ${p.key===postKey?'selected':''}>${esc(p.label)}${e?.primarySpecialty===p.key?' · κύρια':e?.specialties?.includes(p.key)?' · δεύτερη':' · χωρίς ειδικότητα'}</option>`).join('')}</select></div>
+ <div class="grid"><div class="field"><label>Πόστο</label><select id="cellPost">${sortedPosts().filter(p=>canEditPost(p.key)).map(p=>`<option value="${p.key}" ${p.key===postKey?'selected':''}>${esc(p.label)}${e?.primarySpecialty===p.key?' · κύρια':e?.specialties?.includes(p.key)?' · δεύτερη':' · χωρίς ειδικότητα'}</option>`).join('')}</select></div>
  <div class="field"><label>Τιμή</label><select id="cellKind"><option value="shift">Βάρδια</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option><option value="">Κενό</option></select></div>
  <div class="field"><label>Έναρξη</label><input id="cellStart" type="time" value="${(val.match(/(\d{1,2}:\d{2})/)||[])[1]||'9:00'}"></div>
  <div class="field"><label>Λήξη</label><input id="cellEnd" type="time" value="${(val.match(/-(\d{1,2}:\d{2})/)||[])[1]||'17:00'}"></div></div>
@@ -262,7 +271,7 @@ function openCellEditor(empId,postKey,day){
  <div class="row"><button id="cellSave" class="primary">Αποθήκευση</button><button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
  $('cellKind').value=isShift(val)?'shift':val;
  $('cellSave').onclick=async()=>{
-   const newPost=$('cellPost').value,kind=$('cellKind').value;
+   const newPost=$('cellPost').value,kind=$('cellKind').value;if(!canEditPost(newPost))return alert('Δεν έχεις δικαίωμα σε αυτό το πόστο.');
    const newVal=kind==='shift'?`${$('cellStart').value}-${$('cellEnd').value}`:kind;
    if(newPost!==postKey){row.cells[day]='';let nr=w.rows.find(r=>String(r.employeeId)===String(empId)&&r.postKey===newPost);if(!nr){nr={employeeId:e.id,name:e.name,postKey:newPost,isCover:newPost!==e.primarySpecialty,cells:Array(7).fill('')};w.rows.push(nr)}nr.cells[day]=newVal}
    else row.cells[day]=newVal;
@@ -324,7 +333,41 @@ function generateWeek(){
  }
  return w;
 }
-$('generateBtn').onclick=async()=>{if(!confirm('Να δημιουργηθεί νέο πρόγραμμα για την εβδομάδα; Οι χειροκίνητες αλλαγές της εβδομάδας θα αντικατασταθούν.'))return;await saveWeek(generateWeek())};
+
+function generatePostWeek(postKey){
+ const old=currentWeek();
+ const w={monday:currentMonday,rows:structuredClone(old.rows||[]).filter(r=>r.postKey!==postKey),exceptions:old.exceptions||{},dayLoads:old.dayLoads||{}};
+ const post=postByKey(postKey);if(!post)return w;
+ const emps=state.employees.filter(e=>e.active!==false&&(e.targetDays??5)>0&&(e.primarySpecialty===postKey||e.specialties?.includes(postKey)));
+ const worked={},assignedDay=new Set(),rowMap=new Map();
+ for(const r of w.rows)for(let day=0;day<7;day++)if(isShift(r.cells?.[day])){worked[r.employeeId]=(worked[r.employeeId]||0)+1;assignedDay.add(r.employeeId+':'+day)}
+ const getRow=e=>{if(!rowMap.has(e.id)){const r={employeeId:e.id,name:e.name,postKey,isCover:e.primarySpecialty!==postKey,cells:Array(7).fill('')};rowMap.set(e.id,r);w.rows.push(r)}return rowMap.get(e.id)};
+ for(const e of emps){worked[e.id]=worked[e.id]||0;for(let day=0;day<7;day++){const v=fixedValue(e,day,w);if(v&&e.primarySpecialty===postKey){getRow(e).cells[day]=v;if(isShift(v)&&!assignedDay.has(e.id+':'+day)){assignedDay.add(e.id+':'+day);worked[e.id]++}}}}
+ const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&worked[e.id]<(e.targetDays??5)};
+ const assign=(e,day,slot)=>{getRow(e).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
+ for(let day=0;day<7;day++){
+   const slots=requiredSlots(post,day),unfilled=[];
+   for(const slot of slots){
+     const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length;
+     if(got>=slots.length)break;
+     const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===postKey).sort((a,b)=>(worked[a.id]/(a.targetDays||5))-(worked[b.id]/(b.targetDays||5)));
+     if(c[0])assign(c[0],day,slot);else unfilled.push(slot);
+   }
+   for(const slot of unfilled){
+     const c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(postKey)).sort((a,b)=>(worked[a.id]/(a.targetDays||5))-(worked[b.id]/(b.targetDays||5)));
+     if(c[0])assign(c[0],day,slot);
+   }
+ }
+ for(const e of emps.filter(e=>e.primarySpecialty===postKey)){
+   for(let day=0;day<7;day++){
+     if(worked[e.id]>=(e.targetDays??5))break;
+     if(canWork(e,day))assign(e,day,requiredSlots(post,day)[0]||{postKey,start:'9:00'});
+   }
+   const r=getRow(e);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ';
+ }
+ return w;
+}
+$('generateBtn').onclick=async()=>{if(isPostAdmin()){const postKey=allowedPosts[0];if(!postKey)return alert('Δεν σου έχει ανατεθεί πόστο.');if(!confirm(`Να δημιουργηθεί νέο πρόγραμμα μόνο για ${postByKey(postKey)?.label||postKey}; Τα άλλα πόστα δεν θα αλλάξουν.`))return;await saveWeek(generatePostWeek(postKey));return}if(!confirm('Να δημιουργηθεί νέο πρόγραμμα για την εβδομάδα; Οι χειροκίνητες αλλαγές της εβδομάδας θα αντικατασταθούν.'))return;await saveWeek(generateWeek())};
 $('publishBtn').onclick=async()=>{
  const w=currentWeek();
  const clean={monday:currentMonday,publishedAt:serverTimestamp(),posts:sortedPosts().map(p=>({key:p.key,label:p.label,headerLabel:p.headerLabel,color:p.color,sort:p.sort||0})),rows:(w.rows||[]).map(r=>({employeeId:r.employeeId,name:r.name||empById(r.employeeId)?.name||'',postKey:r.postKey,isCover:!!r.isCover,cells:r.cells||[]}))};
@@ -407,8 +450,9 @@ function defaultSlots(key){
 
 function renderUsers(){
  if(!isAdmin())return;
- $('usersList').innerHTML=state.users.map(u=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><div class="grow"><b>${esc(u.name||u.email||u.docId)}</b><br><span class="small">${esc(u.email||'')} · ${esc(u.docId)}</span></div><select data-role="${u.docId}">${['pending','viewer','editor','admin'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select></div>`).join('')||'<p>Δεν υπάρχουν χρήστες ακόμη.</p>';
- document.querySelectorAll('[data-role]').forEach(s=>s.onchange=()=>updateDoc(doc(db,'schedule_users',s.dataset.role),{role:s.value}));
+ $('usersList').innerHTML=state.users.map(u=>`<div class="row" style="border-bottom:1px solid var(--line);padding:10px 0"><div class="grow"><b>${esc(u.name||u.email||u.docId)}</b><br><span class="small">${esc(u.email||'')}</span></div><label class="small">Ρόλος <select data-role="${u.docId}">${[['pending','Σε αναμονή'],['viewer','Μόνο ανάγνωση'],['post_admin','Διαχειριστής πόστου'],['editor','Editor'],['admin','Admin']].map(([r,label])=>`<option value="${r}" ${u.role===r?'selected':''}>${label}</option>`).join('')}</select></label><label class="small">Πόστο <select data-post="${u.docId}"><option value="">—</option>${sortedPosts().map(p=>`<option value="${p.key}" ${(u.allowedPosts||[]).includes(p.key)?'selected':''}>${esc(p.label)}</option>`).join('')}</select></label></div>`).join('')||'<p>Δεν υπάρχουν χρήστες ακόμη.</p>';
+ document.querySelectorAll('[data-role]').forEach(s=>s.onchange=()=>{const post=document.querySelector(`[data-post="${s.dataset.role}"]`)?.value;updateDoc(doc(db,'schedule_users',s.dataset.role),{role:s.value,allowedPosts:s.value==='post_admin'&&post?[post]:[]})});
+ document.querySelectorAll('[data-post]').forEach(s=>s.onchange=()=>{const roleSel=document.querySelector(`[data-role="${s.dataset.post}"]`);updateDoc(doc(db,'schedule_users',s.dataset.post),{allowedPosts:s.value?[s.value]:[],...(s.value&&roleSel?.value==='pending'?{role:'post_admin'}:{})})});
 }
 function renderAll(){if(role==='pending')return;renderSchedule();if(canEdit()){renderPeople();renderPosts();renderUsers()}}
 
