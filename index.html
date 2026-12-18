@@ -182,12 +182,13 @@
     <!-- MAIN APP WRAPPER -->
     <div id="appContainer" class="hidden min-h-screen flex flex-col bg-slate-900">
         <!-- Header -->
-        <header class="bg-slate-900 border-b border-emerald-700/30 px-6 py-4 flex justify-between items-center no-print">
+        <header class="bg-slate-900 border-b border-emerald-700/30 px-6 py-4 flex flex-wrap gap-3 justify-between items-center no-print">
             <div class="flex items-center gap-4">
                 <h2 class="text-xl font-bold text-emerald-500">HRBAK</h2>
                 <span id="userBadge" class="bg-emerald-900/40 text-emerald-300 text-xs px-3 py-1 rounded-full font-medium border border-emerald-700/30"></span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="shifts.html" class="text-sm bg-[#4a5d52] hover:bg-[#3b4d43] text-white border border-emerald-600/40 px-4 py-2 rounded-lg font-semibold transition-all shadow-lg">📅 Εβδομαδιαίο Πρόγραμμα</a>
                 <button onclick="enableNotificationsManually()" id="enableNotifBtn" class="text-xs bg-emerald-700/30 text-emerald-300 border border-emerald-600/40 px-3 py-2 rounded-lg hover:bg-emerald-700/50 transition-all">
                     🔔 Ειδοποιήσεις
                 </button>
