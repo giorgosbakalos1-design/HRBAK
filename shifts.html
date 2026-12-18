@@ -364,8 +364,10 @@ function openEmployeeEditor(e){
  const del=$('empDelete');if(del)del.onclick=async()=>{if(confirm('Διαγραφή εργαζομένου; Το ιστορικό εβδομάδων δεν αλλάζει.')){closeModal();await deleteDoc(doc(db,'schedule_employees',cleanId(e.id)))}};
 }
 
+function fmtHours(h){if(!h)return '—';const one=x=>x?`${x.open||'—'}–${x.close||'—'}`:'—';return `Δευ–Πέμ ${one(h.weekday)} · Παρ ${one(h.friday)} · Σαβ ${one(h.saturday)} · Κυρ ${one(h.sunday)}`}
+function fmtPeaks(peaks){const on=(peaks||[]).filter(x=>x&&x.enabled!==false&&x.start&&x.end);return on.length?on.map(x=>`${x.start}–${x.end}`).join(', '):'καμία'}
 function renderPosts(){
- $('postsList').innerHTML=sortedPosts().map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><span class="pill ${p.color==='orange'?'orange':'pink'}">${esc(p.headerLabel||p.label)}</span><div class="grow small">${esc(JSON.stringify(p.slots?.hours||{}))}<br>Θέσεις: ${esc((p.slots?.positions||[]).map(x=>x.label).join(', '))} · κάλυψη ${p.coverageMin??0}–${p.coverageMax??99} · αιχμές ${esc(JSON.stringify(p.peakWindows||[]))}</div><button data-edit-post="${p.key}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν πόστα.</p>';
+ $('postsList').innerHTML=sortedPosts().map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:10px 0"><span class="pill ${p.color==='orange'?'orange':'pink'}">${esc(p.headerLabel||p.label)}</span><div class="grow small"><b>Ωράριο:</b> ${esc(fmtHours(p.slots?.hours))}<br><b>Θέσεις:</b> ${esc((p.slots?.positions||[]).map(x=>x.label).join(', ')||'—')} · <b>κάλυψη</b> ${p.coverageMin??0}–${p.coverageMax??99} · <b>αιχμές</b> ${esc(fmtPeaks(p.peakWindows))}</div><button data-edit-post="${p.key}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν πόστα.</p>';
  document.querySelectorAll('[data-edit-post]').forEach(b=>b.onclick=()=>openPostEditor(postByKey(b.dataset.editPost)));
 }
 $('addPost').onclick=()=>openPostEditor(null);
