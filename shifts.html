@@ -54,7 +54,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
    <div class="row" id="adminActions" style="margin-top:8px">
     <button id="generateBtn" class="primary">Δημιουργία προγράμματος</button>
     <button id="publishBtn">Δημοσίευση εβδομάδας</button>
-    <button id="excelBtn">Excel</button><button id="printBtn">Εκτύπωση</button>
+    <button id="excelBtn">Excel αναλυτικό</button><button id="excelSummaryBtn">Excel συνοπτικό</button><button id="printBtn">Εκτύπωση</button>
     <span class="small">Ρ = ρεπό · Κ/Α = άδεια · OUT = ρεπό</span>
    </div>
    <div id="dayLoads" class="row" style="margin-top:8px"></div>
@@ -398,12 +398,27 @@ function zipStore(files){
  const end=new Uint8Array([80,75,5,6,...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(centralSize),...u32(offset),...u16(0)]);
  return new Blob([...chunks,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
-function scheduleXlsx(){
+function scheduleXlsx(mode='detailed'){
  const {posts,rows}=displayRows();
- const data=[{cells:[`Εβδομαδιαίο Πρόγραμμα ${weekLabel(currentMonday)}`],style:1},{cells:['Εργαζόμενος',...DAYS.map((d,i)=>`${d} ${fmtDate(addDays(currentMonday,i))}`)],style:1}];
- for(const post of posts){
-   data.push({cells:[post.headerLabel||post.label||post.key],style:post.color==='orange'?3:2,merge:true});
-   for(const r of rows.filter(r=>r.postKey===post.key))data.push({cells:[r.name||empById(r.employeeId)?.name||'',...Array.from({length:7},(_,i)=>r.cells?.[i]||'')],style:0});
+ const data=[{cells:[`Εβδομαδιαίο Πρόγραμμα ${weekLabel(currentMonday)}${mode==='summary'?' · Συνοπτικό':''}`],style:1},{cells:['Εργαζόμενος',...DAYS.map((d,i)=>`${d} ${fmtDate(addDays(currentMonday,i))}`)],style:1}];
+ if(mode==='summary'){
+   const byEmployee=new Map();
+   for(const r of rows){
+     const key=String(r.employeeId);
+     if(!byEmployee.has(key))byEmployee.set(key,{name:r.name||empById(r.employeeId)?.name||'',cells:Array(7).fill(''),sort:posts.find(p=>p.key===(empById(r.employeeId)?.primarySpecialty||r.postKey))?.sort??99});
+     const item=byEmployee.get(key);
+     for(let i=0;i<7;i++){
+       const v=r.cells?.[i]||'';if(!v)continue;
+       if(!item.cells[i]||(!isShift(item.cells[i])&&isShift(v)))item.cells[i]=v;
+       else if(isShift(v)&&item.cells[i]!==v&&!item.cells[i].includes(v))item.cells[i]+=' + '+v;
+     }
+   }
+   [...byEmployee.values()].sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'el')).forEach(item=>data.push({cells:[item.name,...item.cells],style:0}));
+ }else{
+   for(const post of posts){
+     data.push({cells:[post.headerLabel||post.label||post.key],style:post.color==='orange'?3:2,merge:true});
+     for(const r of rows.filter(r=>r.postKey===post.key))data.push({cells:[r.name||empById(r.employeeId)?.name||'',...Array.from({length:7},(_,i)=>r.cells?.[i]||'')],style:0});
+   }
  }
  const merges=data.map((r,i)=>r.merge?`<mergeCell ref="A${i+1}:H${i+1}"/>`:'').join('');
  const sheetRows=data.map((r,i)=>`<row r="${i+1}">${r.cells.map((v,j)=>`<c r="${colName(j)}${i+1}" t="inlineStr" s="${r.style}"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`).join('')}</row>`).join('');
@@ -417,7 +432,8 @@ function scheduleXlsx(){
   ['xl/worksheets/sheet1.xml',sheet],['xl/styles.xml',styles]
  ]);
 }
-$('excelBtn').onclick=()=>download(scheduleXlsx(),`programma-${currentMonday}.xlsx`);
+$('excelBtn').onclick=()=>download(scheduleXlsx('detailed'),`programma-analytiko-${currentMonday}.xlsx`);
+$('excelSummaryBtn').onclick=()=>download(scheduleXlsx('summary'),`programma-synoptiko-${currentMonday}.xlsx`);
 
 $('printBtn').onclick=()=>print();
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
