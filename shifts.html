@@ -83,7 +83,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
   </div>
  </section>
 
- <section id="usersView" class="hidden"><div class="card"><h2>Πρόσκληση συνεργάτη</h2><p class="small">Στείλε αυτό το link στον συνεργάτη. Θα συνδεθεί με Google και μετά θα του δώσεις ρόλο και πόστο παρακάτω.</p><div class="row"><input id="inviteLink" readonly value="https://giorgosbakalos1-design.github.io/HRBAK/shifts.html" style="flex:1;min-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><button id="shareInvite" class="primary">Κοινοποίηση</button><button id="copyInvite">Αντιγραφή link</button><a id="whatsInvite" class="pill" target="_blank" rel="noopener">WhatsApp</a><a id="viberInvite" class="pill">Viber</a><a id="mailInvite" class="pill">Email</a></div><div id="inviteMsg" class="small"></div></div><div class="card"><h2>Χρήστες &amp; ρόλοι</h2><div id="usersList"></div></div></section>
+ <section id="usersView" class="hidden"><div class="card"><h2>Πρόσκληση συνεργάτη</h2><p class="small">Στείλε αυτό το link στον συνεργάτη. Θα συνδεθεί με Google και μετά θα του δώσεις ρόλο και πόστο παρακάτω.</p><div class="row"><input id="inviteLink" readonly value="https://giorgosbakalos1-design.github.io/HRBAK/shifts.html" style="flex:1;min-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><button id="shareInvite" class="primary">Κοινοποίηση</button><button id="copyInvite">Αντιγραφή link</button><a id="whatsInvite" class="pill" target="_blank" rel="noopener">WhatsApp</a><a id="viberInvite" class="pill">Viber</a><a id="mailInvite" class="pill">Email</a></div><div id="inviteMsg" class="small"></div><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h3>Δημόσιο πρόγραμμα μόνο ανάγνωσης</h3><p class="small">Ανοίγει χωρίς σύνδεση και δείχνει μόνο τις εβδομάδες που έχεις δημοσιεύσει. Όποιος έχει το link μπορεί να δει ονόματα και ωράρια, όχι βαθμολογίες.</p><div class="row"><input id="publicLink" readonly value="https://giorgosbakalos1-design.github.io/HRBAK/public.html" style="flex:1;min-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><button id="sharePublic" class="primary">Κοινοποίηση</button><button id="copyPublic">Αντιγραφή link</button><a id="whatsPublic" class="pill" target="_blank" rel="noopener">WhatsApp</a><a id="viberPublic" class="pill">Viber</a></div><div id="publicMsg" class="small"></div></div><div class="card"><h2>Χρήστες &amp; ρόλοι</h2><div id="usersList"></div></div></section>
 </main>
 <div id="modalRoot"></div>
 
@@ -548,6 +548,13 @@ $('whatsInvite').href='https://wa.me/?text='+encodeURIComponent(INVITE_TEXT);
 $('viberInvite').href='viber://forward?text='+encodeURIComponent(INVITE_TEXT);
 $('mailInvite').href='mailto:?subject='+encodeURIComponent('HRBAK Εβδομαδιαίο Πρόγραμμα')+'&body='+encodeURIComponent(INVITE_TEXT);
 $('copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(INVITE_URL);$('inviteMsg').textContent='Το link αντιγράφηκε.'}catch{$('inviteLink').select();document.execCommand('copy');$('inviteMsg').textContent='Το link αντιγράφηκε.'}};
+
+const PUBLIC_URL='https://giorgosbakalos1-design.github.io/HRBAK/public.html';
+const PUBLIC_TEXT='Το εβδομαδιαίο πρόγραμμα: '+PUBLIC_URL;
+$('whatsPublic').href='https://wa.me/?text='+encodeURIComponent(PUBLIC_TEXT);
+$('viberPublic').href='viber://forward?text='+encodeURIComponent(PUBLIC_TEXT);
+$('copyPublic').onclick=async()=>{try{await navigator.clipboard.writeText(PUBLIC_URL);$('publicMsg').textContent='Το δημόσιο link αντιγράφηκε.'}catch{$('publicLink').select();document.execCommand('copy');$('publicMsg').textContent='Το δημόσιο link αντιγράφηκε.'}};
+$('sharePublic').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'HRBAK Πρόγραμμα',text:'Το εβδομαδιαίο πρόγραμμα:',url:PUBLIC_URL})}catch{}}else $('copyPublic').click()};
 $('shareInvite').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'HRBAK Εβδομαδιαίο Πρόγραμμα',text:'Συνδέσου με Google στο πρόγραμμα.',url:INVITE_URL})}catch{}}else $('copyInvite').click()};
 function renderAll(){if(role==='pending')return;renderSchedule();if(canEdit()){renderPeople();renderPosts();renderUsers()}}
 
