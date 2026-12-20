@@ -71,6 +71,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
    <p class="small">Το πλήρες backup περιέχει βαθμολογίες και εσωτερικές ρυθμίσεις. Κράτα το μόνο για διαχειριστές.</p>
    <div class="row"><button id="exportBackup" class="primary">Εξαγωγή backup JSON</button>
    <label class="pill">Εισαγωγή backup <input id="importFile" type="file" accept=".json,application/json"></label>
+   <label class="pill">Εισαγωγή μίας εβδομάδας <input id="importWeekFile" type="file" accept=".json,application/json"></label>
    <button id="seedPosts">Δημιουργία βασικών πόστων</button></div>
    <div id="importMsg" class="small"></div>
   </div>
@@ -405,7 +406,7 @@ function scheduleXlsx(mode='detailed'){
    const byEmployee=new Map();
    for(const r of rows){
      const key=String(r.employeeId);
-     if(!byEmployee.has(key))byEmployee.set(key,{name:r.name||empById(r.employeeId)?.name||'',cells:Array(7).fill(''),sort:posts.find(p=>p.key===(empById(r.employeeId)?.primarySpecialty||r.postKey))?.sort??99});
+     if(!byEmployee.has(key)){const primary=posts.find(p=>p.key===(empById(r.employeeId)?.primarySpecialty||r.postKey));byEmployee.set(key,{name:r.name||empById(r.employeeId)?.name||'',cells:Array(7).fill(''),sort:primary?.sort??99,style:/ΜΠΑΚΑΛΟΣ/i.test(r.name||'')?6:primary?.color==='orange'?5:4})}
      const item=byEmployee.get(key);
      for(let i=0;i<7;i++){
        const v=r.cells?.[i]||'';if(!v)continue;
@@ -413,17 +414,17 @@ function scheduleXlsx(mode='detailed'){
        else if(isShift(v)&&item.cells[i]!==v&&!item.cells[i].includes(v))item.cells[i]+=' + '+v;
      }
    }
-   [...byEmployee.values()].sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'el')).forEach(item=>data.push({cells:[item.name,...item.cells],style:0}));
+   [...byEmployee.values()].sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'el')).forEach(item=>data.push({cells:[item.name,...item.cells],style:item.style}));
  }else{
    for(const post of posts){
      data.push({cells:[post.headerLabel||post.label||post.key],style:post.color==='orange'?3:2,merge:true});
-     for(const r of rows.filter(r=>r.postKey===post.key))data.push({cells:[r.name||empById(r.employeeId)?.name||'',...Array.from({length:7},(_,i)=>r.cells?.[i]||'')],style:0});
+     for(const r of rows.filter(r=>r.postKey===post.key))data.push({cells:[r.name||empById(r.employeeId)?.name||'',...Array.from({length:7},(_,i)=>r.cells?.[i]||'')],style:/ΜΠΑΚΑΛΟΣ/i.test(r.name||'')?6:post.color==='orange'?5:4});
    }
  }
  const merges=data.map((r,i)=>r.merge?`<mergeCell ref="A${i+1}:H${i+1}"/>`:'').join('');
  const sheetRows=data.map((r,i)=>`<row r="${i+1}">${r.cells.map((v,j)=>`<c r="${colName(j)}${i+1}" t="inlineStr" s="${r.style}"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`).join('')}</row>`).join('');
  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="8" width="18" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData>${merges?`<mergeCells>${merges}</mergeCells>`:''}<pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/></worksheet>`;
- const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF9A8C9"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDBA74"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf></cellXfs></styleSheet>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts><fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9D5F5"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8CBAD"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9D5F5"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8CBAD"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF92D050"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FF404040"/></left><right style="thin"><color rgb="FF404040"/></right><top style="thin"><color rgb="FF404040"/></top><bottom style="thin"><color rgb="FF404040"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs></styleSheet>`;
  return zipStore([
   ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
   ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
@@ -565,6 +566,28 @@ $('exportBackup').onclick=()=>{
  if(!isAdmin())return alert('Μόνο ο διαχειριστής εξάγει πλήρες backup.');
  const data={schema:'hrbak-shifts-backup-v1',exportedAt:new Date().toISOString(),posts:state.posts,sections:state.sections,employees:state.employees,weeks:Object.values(state.weeks)};
  download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'hrbak-shifts-backup.json');
+};
+
+$('importWeekFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  const monday=data.monday||currentMonday;
+  if(!Array.isArray(data.rows))throw new Error('Το αρχείο δεν έχει γραμμές εβδομάδας.');
+  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-ZΑ-Ω0-9]/g,'');
+  const rows=[],missing=[];
+  for(const r of data.rows){
+    const emp=state.employees.find(x=>norm(x.name)===norm(r.name))||state.employees.find(x=>norm(r.name).includes(norm(x.name))||norm(x.name).includes(norm(r.name)));
+    if(!emp){missing.push(r.name);continue}
+    const postKey=r.postKey||emp.primarySpecialty||emp.specialties?.[0];
+    rows.push({employeeId:emp.id,name:emp.name,postKey,isCover:postKey!==emp.primarySpecialty,cells:Array.from({length:7},(_,i)=>r.cells?.[i]||'')});
+  }
+  const old=state.weeks[monday]||{exceptions:{},dayLoads:{}};
+  currentMonday=monday;
+  await saveWeek({monday,rows,exceptions:old.exceptions||{},dayLoads:old.dayLoads||{}});
+  $('importMsg').textContent=`Η εβδομάδα ${weekLabel(monday)} εισήχθη: ${rows.length} γραμμές.${missing.length?' Δεν βρέθηκαν: '+missing.join(', '):''}`;
+ }catch(err){$('importMsg').textContent='Σφάλμα εισαγωγής εβδομάδας: '+err.message}
+ e.target.value='';
 };
 $('importFile').onchange=async e=>{
  if(!isAdmin())return alert('Μόνο ο διαχειριστής κάνει εισαγωγή backup.');
