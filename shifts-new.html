@@ -377,7 +377,7 @@ $('generateBtn').onclick=async()=>{if(isPostAdmin()){const postKey=allowedPosts[
 $('publishBtn').onclick=async()=>{
  const w=currentWeek();
  const clean={monday:currentMonday,publishedAt:serverTimestamp(),posts:sortedPosts().map(p=>({key:p.key,label:p.label,headerLabel:p.headerLabel,color:p.color,sort:p.sort||0})),rows:(w.rows||[]).map(r=>({employeeId:r.employeeId,name:r.name||empById(r.employeeId)?.name||'',postKey:r.postKey,isCover:!!r.isCover,cells:r.cells||[]}))};
- await setDoc(doc(db,'schedule_published',currentMonday),clean);alert('Η εβδομάδα δημοσιεύτηκε για ανάγνωση, χωρίς βαθμολογίες.');
+ await setDoc(doc(db,'schedule_published',currentMonday),clean);await setDoc(doc(db,'schedule_published','_featured'),{monday:currentMonday,updatedAt:serverTimestamp()});alert('Η εβδομάδα δημοσιεύτηκε και θα ανοίγει πρώτη στο δημόσιο πρόγραμμα, χωρίς βαθμολογίες.');
 };
 function cleanTableHTML(){
  const {posts,rows}=displayRows();let h=`<h2>Εβδομαδιαίο Πρόγραμμα ${weekLabel(currentMonday)}</h2><table border="1" cellspacing="0" cellpadding="5"><tr><th>Εργαζόμενος</th>${DAYS.map((d,i)=>`<th>${d} ${fmtDate(addDays(currentMonday,i))}</th>`).join('')}</tr>`;
