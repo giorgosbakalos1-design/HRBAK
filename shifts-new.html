@@ -17,7 +17,7 @@ main{padding:14px;max-width:1500px;margin:auto}.card{background:rgba(255,255,255
 .tableWrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid rgba(255,255,255,.5);border-radius:16px;background:#fff;max-height:calc(100vh - 245px);box-shadow:0 18px 42px rgba(0,0,0,.20)}
 table{border-collapse:separate;border-spacing:0;width:max-content;min-width:calc(980px * var(--zoom));font-size:calc(13px * var(--zoom))}th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:calc(6px * var(--zoom));text-align:center;white-space:nowrap}th{position:sticky;top:0;z-index:3;background:#e8eef5}td.name,th.name{position:sticky;left:0;z-index:2;text-align:left;font-weight:700;background:#fff;width:calc(180px * var(--zoom));min-width:calc(180px * var(--zoom));max-width:calc(180px * var(--zoom));overflow:hidden;text-overflow:ellipsis;box-shadow:6px 0 10px rgba(15,23,42,.08)}th.name{z-index:4;background:#e8eef5}
 tr.postHead td{font-weight:900;text-align:left;letter-spacing:.035em;color:#273449;padding:0}.postLabel{position:sticky;left:0;display:inline-block;padding:calc(7px * var(--zoom)) calc(10px * var(--zoom));min-width:calc(180px * var(--zoom));z-index:2}.pink{background:linear-gradient(90deg,#f9a8c9,#fbcfe8)!important}.orange{background:linear-gradient(90deg,#fdba74,#fed7aa)!important}.pinkSoft{background:var(--pink2)}.orangeSoft{background:var(--orange2)}
-td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var(--zoom));max-width:calc(112px * var(--zoom))}td.cell{cursor:pointer}td.cell:hover{outline:2px solid #10b981;outline-offset:-2px;background:#ecfdf5}.off{color:#475569;font-weight:800}.leave{color:#7c3aed;font-weight:800}.today{box-shadow:inset 0 0 0 2px #f59e0b;background:#fffbeb}.coverTag{font-size:10px;color:#64748b;font-weight:500}
+td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var(--zoom));max-width:calc(112px * var(--zoom))}td.cell{cursor:pointer}td.cell:hover{outline:2px solid #10b981;outline-offset:-2px;background:#ecfdf5}.off{color:#475569;font-weight:800}.leave{color:#7c3aed;font-weight:800}.today{box-shadow:inset 0 0 0 2px #f59e0b;background:#fffbeb}.coverTag{font-size:10px;color:#64748b;font-weight:500}.shiftBadge{display:inline-block;float:right;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:900;line-height:1.35}.shiftBadge.ok{background:#dcfce7;color:#166534}.shiftBadge.under{background:#fef3c7;color:#92400e}.shiftBadge.over{background:#fee2e2;color:#991b1b}
 .warn{padding:10px 12px;border-radius:14px;margin:7px 0;box-shadow:0 10px 24px rgba(0,0,0,.14);font-weight:600}.warn.red{background:#fee2e2;color:#7f1d1d}.warn.yellow{background:var(--yellow);color:#713f12}.warn.green{background:#dcfce7;color:#14532d}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.field input,.field select,.field textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}textarea{min-height:90px}select,input[type=date]{padding:8px;border:1px solid #b6c2d2;border-radius:10px;background:#fff}
 .modalBack{position:fixed;inset:0;background:rgba(15,23,42,.62);backdrop-filter:blur(6px);z-index:50;display:flex;align-items:flex-end;justify-content:center}.modal{background:#fff;width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}@media(min-width:700px){.modalBack{align-items:center}.modal{border-radius:20px}}
@@ -238,6 +238,7 @@ function coverageWarnings(){
 function renderSchedule(){
  renderWeekControls();
  const {posts,rows}=displayRows();
+ const shiftTotals={};for(const r of rows)shiftTotals[r.employeeId]=(shiftTotals[r.employeeId]||0)+(r.cells||[]).filter(isShift).length;
  const today=iso(new Date());
  let html=`<tr><th class="name">Εργαζόμενος</th>${DAYS.map((d,i)=>`<th class="${addDays(currentMonday,i)===today?'today':''}">${d}<br>${fmtDate(addDays(currentMonday,i))}</th>`).join('')}</tr>`;
  for(const post of [...posts].sort((a,b)=>(a.sort??0)-(b.sort??0))){
@@ -246,7 +247,9 @@ function renderSchedule(){
    if(!pr.length)html+=`<tr><td class="name">—</td>${Array(7).fill('<td></td>').join('')}</tr>`;
    for(const r of pr){
      const e=empById(r.employeeId),name=r.name||e?.name||r.employeeId;
-     html+=`<tr><td class="name ${post.color==='orange'?'orangeSoft':'pinkSoft'}" ${e?.nameColor==='green'?'style="color:var(--green)"':''}>${esc(name)}${r.isCover?' <span class="coverTag">κάλυψη</span>':''}</td>`;
+     const total=shiftTotals[r.employeeId]||0,target=e?.targetDays;
+     const badge=target==null?`<span class="shiftBadge ok" title="Βάρδιες εβδομάδας">${total}</span>`:`<span class="shiftBadge ${total===target?'ok':total<target?'under':'over'}" title="Βάρδιες εβδομάδας / στόχος">${total}/${target}</span>`;
+     html+=`<tr><td class="name ${post.color==='orange'?'orangeSoft':'pinkSoft'}" ${e?.nameColor==='green'?'style="color:var(--green)"':''}>${esc(name)}${r.isCover?' <span class="coverTag">κάλυψη</span>':''}${badge}</td>`;
      for(let day=0;day<7;day++){const v=r.cells?.[day]||'';html+=`<td class="cell ${isOff(v)?'off':isLeave(v)?'leave':''} ${addDays(currentMonday,day)===today?'today':''}" data-emp="${esc(r.employeeId)}" data-post="${esc(r.postKey)}" data-day="${day}">${esc(v)}</td>`}
      html+='</tr>';
    }
