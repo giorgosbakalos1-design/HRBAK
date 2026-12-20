@@ -579,8 +579,8 @@ $('importWeekFile').onchange=async e=>{
   for(const r of data.rows){
     const emp=state.employees.find(x=>norm(x.name)===norm(r.name))||state.employees.find(x=>norm(r.name).includes(norm(x.name))||norm(x.name).includes(norm(r.name)));
     if(!emp){missing.push(r.name);continue}
-    const postKey=r.postKey||emp.primarySpecialty||emp.specialties?.[0];
-    rows.push({employeeId:emp.id,name:emp.name,postKey,isCover:postKey!==emp.primarySpecialty,cells:Array.from({length:7},(_,i)=>r.cells?.[i]||'')});
+    const postKey=r.postKey||emp.primarySpecialty||emp.specialties?.[0]||(/ΜΠΑΚΑΛΟΣ/i.test(emp.name)?'kafe1':sortedPosts()[0]?.key);
+    rows.push({employeeId:emp.id||emp.docId,name:emp.name,postKey,isCover:postKey!==emp.primarySpecialty,cells:Array.from({length:7},(_,i)=>r.cells?.[i]||'')});
   }
   const old=state.weeks[monday]||{exceptions:{},dayLoads:{}};
   currentMonday=monday;
