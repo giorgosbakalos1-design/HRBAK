@@ -32,13 +32,13 @@ const firebaseConfig={"apiKey":"AIzaSyD08hLXxTry0Vq_IwsRIb5-Chl1_REz9Go","authDo
 const db=getFirestore(initializeApp(firebaseConfig));
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DAYS=['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο','Κυριακή'];
-let weeks={},current='',zoom=1;
+let weeks={},featured='',current='',zoom=1;
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(Date.UTC(a,b-1,c))},iso=d=>d.toISOString().slice(0,10),add=(s,n)=>{const d=parse(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)},fmt=s=>{const d=parse(s);return `${d.getUTCDate()}/${d.getUTCMonth()+1}/${d.getUTCFullYear()}`},label=s=>`${fmt(s)} – ${fmt(add(s,6))}`;
 const isShift=v=>/\d{1,2}:\d{2}/.test(v||''),isOff=v=>['Ρ','P','OUT'].includes(String(v||'').trim().toUpperCase()),isLeave=v=>String(v||'').trim().toUpperCase()==='Κ/Α';
 function render(){
  const keys=Object.keys(weeks).sort();
  if(!keys.length){$('status').textContent='Δεν έχει δημοσιευτεί ακόμη πρόγραμμα.';$('table').innerHTML='';return}
- if(!keys.includes(current)){const today=iso(new Date());current=keys.filter(k=>k<=today).pop()||keys[0]}
+ if(!keys.includes(current)){current=keys.includes(featured)?featured:keys[keys.length-1]}
  $('week').innerHTML=keys.map(k=>`<option value="${k}" ${k===current?'selected':''}>${label(k)}</option>`).join('');
  const data=weeks[current],posts=[...(data.posts||[])].sort((a,b)=>(a.sort||0)-(b.sort||0)),rows=data.rows||[],totals={};
  for(const r of rows)totals[r.employeeId]=(totals[r.employeeId]||0)+(r.cells||[]).filter(isShift).length;
@@ -56,7 +56,7 @@ function render(){
  }
  $('table').innerHTML=html;$('status').textContent='Δημοσιευμένο πρόγραμμα · μόνο ανάγνωση';
 }
-onSnapshot(collection(db,'schedule_published'),s=>{weeks=Object.fromEntries(s.docs.map(d=>[d.data().monday||d.id,d.data()]));render()},e=>{$('status').textContent='Το δημόσιο πρόγραμμα δεν είναι ακόμη διαθέσιμο.'});
+onSnapshot(collection(db,'schedule_published'),s=>{const docs=s.docs.map(d=>({id:d.id,...d.data()}));featured=docs.find(d=>d.id==='_featured')?.monday||'';weeks=Object.fromEntries(docs.filter(d=>d.id!=='_featured'&&d.rows).map(d=>[d.monday||d.id,d]));if(featured&&weeks[featured])current=featured;render()},e=>{$('status').textContent='Το δημόσιο πρόγραμμα δεν είναι ακόμη διαθέσιμο.'});
 $('week').onchange=e=>{current=e.target.value;render()};
 $('prev').onclick=()=>{if(current){current=add(current,-7);render()}};$('next').onclick=()=>{if(current){current=add(current,7);render()}};
 function setZoom(z){zoom=Math.max(.55,Math.min(1.6,z));document.documentElement.style.setProperty('--zoom',zoom);$('zoomLabel').textContent=Math.round(zoom*100)+'%'}
