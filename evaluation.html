@@ -87,39 +87,59 @@ $('shareAllBtn').onclick=async()=>{const q=$('search').value.toLowerCase();const
  const period=list[0].period||'';const text=`Αξιολογήσεις προσωπικού${period?' · '+period:''}\n\n`+list.map((x,i)=>`${i+1}. ${x.employeeName}: ${Number(x.average||0).toFixed(1)}/5 · ${x.overall||''}`).join('\n');
  await shareText('Αξιολογήσεις προσωπικού',text)};
 
-async function loadHtml2Pdf(){
- if(window.html2pdf)return window.html2pdf;
- await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc)});
- return window.html2pdf;
+
+async function loadJsPdf(){
+ if(window.jspdf?.jsPDF)return window.jspdf.jsPDF;
+ await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc)});
+ return window.jspdf.jsPDF;
 }
-async function sharePdfElement(element,filename){
+function wrapLines(ctx,text,maxWidth){
+ const words=String(text||'').split(/\s+/).filter(Boolean),lines=[];let line='';
+ for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}
+ if(line)lines.push(line);return lines.length?lines:['—'];
+}
+function makeCanvas(draw,height=1754){
+ const c=document.createElement('canvas');c.width=1240;c.height=height;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#172033';x.strokeStyle='#94a3b8';x.lineWidth=2;
+ draw(x,c);return c;
+}
+async function shareCanvasPdf(canvas,filename){
  $('msg').textContent='Δημιουργείται PDF…';
- const wrap=document.createElement('div');
- wrap.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;width:100%;background:#fff;color:#172033;padding:24px;font-family:Inter,Arial,sans-serif';
- element.style.maxWidth='794px';element.style.margin='0 auto';wrap.appendChild(element);document.body.appendChild(wrap);await new Promise(r=>setTimeout(r,350));
  try{
-  const html2pdf=await loadHtml2Pdf();
-  const blob=await html2pdf().set({margin:8,filename,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(wrap).outputPdf('blob');
-  const file=new File([blob],filename,{type:'application/pdf'});
+  const JsPDF=await loadJsPdf();const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+  pdf.addImage(canvas.toDataURL('image/jpeg',.95),'JPEG',0,0,210,297);
+  const blob=pdf.output('blob');const file=new File([blob],filename,{type:'application/pdf'});
   if(navigator.canShare?.({files:[file]})){await navigator.share({title:filename,files:[file]});$('msg').textContent='Το PDF είναι έτοιμο για κοινοποίηση.'}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('msg').textContent='Το PDF κατέβηκε. Επισύναψέ το στο Viber ή email.'}
  }catch(e){$('msg').textContent='Δεν δημιουργήθηκε PDF. Δοκίμασε Εκτύπωση / PDF.'}
- wrap.remove();
 }
-function evaluationPdfClone(){
- const source=[...document.querySelectorAll('#app > .card')].slice(0,3);
- const box=document.createElement('div');
- box.innerHTML='<h1 style="font-size:22px;margin:0 0 4px">HRBAK · Αξιολόγηση Προσωπικού</h1><p style="color:#64748b;margin:0 0 16px">Employee Performance</p>';
- for(const card of source){const c=card.cloneNode(true);c.querySelectorAll('button').forEach(b=>b.remove());c.style.boxShadow='none';c.style.border='1px solid #cbd5e1';c.style.marginBottom='12px';box.appendChild(c)}
- box.querySelectorAll('input,select,textarea').forEach(el=>{const v=el.tagName==='SELECT'?el.options[el.selectedIndex]?.text:el.value;const d=document.createElement('div');d.textContent=v||'—';d.style.cssText='border-bottom:1px dotted #64748b;padding:5px 2px;min-height:28px;white-space:pre-wrap';el.replaceWith(d)});
- return box;
+function evaluationCanvas(){
+ const e=employees.find(x=>x.docId===$('employee').value),r=calc();
+ return makeCanvas(x=>{
+  let y=70;x.font='900 42px Arial';x.fillText('HRBAK · Αξιολόγηση Προσωπικού',60,y);y+=42;
+  x.font='24px Arial';x.fillStyle='#64748b';x.fillText('Employee Performance',60,y);x.fillStyle='#172033';y+=55;
+  const fields=[['Εργαζόμενος',e?.name],['Περίοδος',$('period').value],['Ημερομηνία',$('date').value],['Θέση / Πόστο',$('position').value],['Τμήμα',$('department').value],['Αξιολογητής',$('supervisor').value]];
+  x.font='25px Arial';
+  fields.forEach((f,i)=>{const col=i%2,row=Math.floor(i/2),xx=60+col*570,yy=y+row*72;x.fillStyle='#64748b';x.font='20px Arial';x.fillText(f[0],xx,yy);x.fillStyle='#172033';x.font='bold 26px Arial';x.fillText(String(f[1]||'—').slice(0,34),xx,yy+34);x.beginPath();x.moveTo(xx,yy+44);x.lineTo(xx+520,yy+44);x.stroke()});
+  y+=235;x.font='900 30px Arial';x.fillText('Παράγοντες απόδοσης',60,y);y+=34;x.font='20px Arial';x.fillStyle='#64748b';x.fillText('1 Ποτέ · 2 Λίγες φορές · 3 Αρκετές φορές · 4 Πολλές φορές · 5 Σχεδόν πάντα',60,y);x.fillStyle='#172033';y+=28;
+  CRITERIA.forEach((c,i)=>{x.font='23px Arial';const lines=wrapLines(x,`${i+1}. ${c}`,880);lines.forEach((line,j)=>x.fillText(line,60,y+j*29));
+   for(let n=1;n<=5;n++){const cx=985+(n-1)*48,cy=y-8;x.beginPath();x.arc(cx,cy,19,0,Math.PI*2);if(r.scores[i]===n){x.fillStyle='#4a5d52';x.fill();x.fillStyle='#fff'}else x.stroke();x.font='bold 20px Arial';x.textAlign='center';x.fillText(n,cx,cy+7);x.textAlign='left';x.fillStyle='#172033'}
+   y+=Math.max(48,lines.length*29+14);x.beginPath();x.moveTo(60,y-8);x.lineTo(1180,y-8);x.stroke()});
+  y+=18;x.font='900 28px Arial';x.fillText(`Σύνολο: ${r.total}/${CRITERIA.length*5}    Μέσος όρος: ${r.average.toFixed(1)}/5    ${r.overall}`,60,y);y+=52;
+  const sections=[['Κύρια επιτεύγματα / δυνατά σημεία',$('strengths').value],['Κύριες αδυναμίες / σημεία βελτίωσης',$('weaknesses').value],['Σχόλια αξιολόγησης',$('comments').value]];
+  for(const [title,text] of sections){x.font='900 26px Arial';x.fillText(title,60,y);y+=34;x.font='23px Arial';wrapLines(x,text,1120).slice(0,4).forEach(line=>{x.fillText(line,60,y);y+=30});y+=22}
+  x.font='22px Arial';x.fillText(`Υπεύθυνος καταστήματος: ${$('manager').value||'________________'}`,60,1660);
+  x.fillText('Υπογραφή εργαζομένου: ________________',60,1715);x.fillText('Υπογραφή προϊσταμένου: ________________',650,1715);
+ });
 }
 $('sharePdfBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value);if(!e)return alert('Διάλεξε εργαζόμενο.');
- await sharePdfElement(evaluationPdfClone(),`axiologisi-${e.name.replace(/\s+/g,'-')}.pdf`)};
+ await shareCanvasPdf(evaluationCanvas(),`axiologisi-${e.name.replace(/\s+/g,'-')}.pdf`)};
 $('shareAllPdfBtn').onclick=async()=>{const q=$('search').value.toLowerCase();const list=evaluations.filter(x=>!q||`${x.employeeName} ${x.period}`.toLowerCase().includes(q)).sort((a,b)=>(b.average||0)-(a.average||0));
  if(!list.length)return alert('Δεν υπάρχουν αξιολογήσεις για PDF.');
- const box=document.createElement('div');box.innerHTML=`<h1 style="font-size:22px">HRBAK · Αξιολογήσεις Προσωπικού</h1><p>${esc(list[0].period||'')}</p><table style="width:100%;border-collapse:collapse"><tr><th style="border:1px solid #999;padding:8px;text-align:left">Εργαζόμενος</th><th style="border:1px solid #999;padding:8px">Μέσος όρος</th><th style="border:1px solid #999;padding:8px;text-align:left">Συνολική αξιολόγηση</th></tr>${list.map(x=>`<tr><td style="border:1px solid #999;padding:8px">${esc(x.employeeName)}</td><td style="border:1px solid #999;padding:8px;text-align:center">${Number(x.average||0).toFixed(1)} / 5</td><td style="border:1px solid #999;padding:8px">${esc(x.overall||'')}</td></tr>`).join('')}</table>`;
- await sharePdfElement(box,'axiologiseis-prosopikou.pdf')};
+ const canvas=makeCanvas(x=>{let y=80;x.font='900 40px Arial';x.fillText('HRBAK · Αξιολογήσεις Προσωπικού',60,y);y+=48;x.font='26px Arial';x.fillText(list[0].period||'',60,y);y+=60;
+  x.font='bold 24px Arial';x.fillText('Εργαζόμενος',60,y);x.fillText('Μέσος όρος',760,y);x.fillText('Αξιολόγηση',940,y);y+=24;x.beginPath();x.moveTo(60,y);x.lineTo(1180,y);x.stroke();y+=42;x.font='24px Arial';
+  list.slice(0,30).forEach(item=>{x.fillText(String(item.employeeName).slice(0,38),60,y);x.fillText(Number(item.average||0).toFixed(1)+' / 5',790,y);x.fillText(String(item.overall||'').slice(0,24),940,y);y+=42})});
+ await shareCanvasPdf(canvas,'axiologiseis-prosopikou.pdf')};
 $('loginBtn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code?.includes('popup'))await signInWithRedirect(auth,new GoogleAuthProvider());else $('loginMsg').textContent=e.message}};
 $('logout').onclick=()=>signOut(auth);getRedirectResult(auth).catch(e=>$('loginMsg').textContent=e.message);
 onAuthStateChanged(auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];$('logout').classList.toggle('hidden',!u);
