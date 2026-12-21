@@ -124,7 +124,7 @@ function evaluationCanvas(){
   y+=235;x.font='900 30px Arial';x.fillText('Παράγοντες απόδοσης',60,y);y+=34;x.font='20px Arial';x.fillStyle='#64748b';x.fillText('1 Ποτέ · 2 Λίγες φορές · 3 Αρκετές φορές · 4 Πολλές φορές · 5 Σχεδόν πάντα',60,y);x.fillStyle='#172033';y+=28;
   CRITERIA.forEach((c,i)=>{x.font='23px Arial';const lines=wrapLines(x,`${i+1}. ${c}`,880);lines.forEach((line,j)=>x.fillText(line,60,y+j*29));
    for(let n=1;n<=5;n++){const cx=985+(n-1)*48,cy=y-8;x.beginPath();x.arc(cx,cy,19,0,Math.PI*2);if(r.scores[i]===n){x.fillStyle='#4a5d52';x.fill();x.fillStyle='#fff'}else x.stroke();x.font='bold 20px Arial';x.textAlign='center';x.fillText(n,cx,cy+7);x.textAlign='left';x.fillStyle='#172033'}
-   y+=Math.max(56,lines.length*29+22);x.beginPath();x.moveTo(60,y-18);x.lineTo(1180,y-18);x.stroke()});
+   y+=Math.max(56,lines.length*29+22)});
   y+=18;x.font='900 28px Arial';x.fillText(`Σύνολο: ${r.total}/${CRITERIA.length*5}    Μέσος όρος: ${r.average.toFixed(1)}/5    ${r.overall}`,60,y);y+=52;
   const sections=[['Κύρια επιτεύγματα / δυνατά σημεία',$('strengths').value],['Κύριες αδυναμίες / σημεία βελτίωσης',$('weaknesses').value],['Σχόλια αξιολόγησης',$('comments').value]];
   for(const [title,text] of sections){x.font='900 26px Arial';x.fillText(title,60,y);y+=34;x.font='23px Arial';wrapLines(x,text,1120).slice(0,4).forEach(line=>{x.fillText(line,60,y);y+=30});y+=22}
