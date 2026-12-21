@@ -335,6 +335,19 @@ function generateWeek(){
  // then the 2nd, etc., so early/weekend days do not exhaust targets and leave Wed/Thu empty.
  const loadRank=d=>({busy:0,normal:1,light:2}[w.dayLoads?.[d]||'normal']);
  const dayOrder=[5,6,4,2,3,0,1].sort((a,b)=>loadRank(a)-loadRank(b));
+
+ // First reserve scarce-cover posts for the whole week (e.g. Ζυμωτή: Μαλισιόβας + Victoria),
+ // otherwise Victoria fills Προετοιμασία Wed-Sun, reaches 5 days, and Mon/Tue Ζυμωτή stays empty.
+ for(const day of [0,1,2,3,4,5,6]){
+   const scarce=sortedPosts().map(post=>({post,slot:requiredSlots(post,day)[0],eligible:emps.filter(e=>canWork(e,day)&&e.specialties?.includes(post.key))}))
+     .filter(x=>x.slot&&x.eligible.length>0&&x.eligible.length<=2&&w.rows.filter(r=>r.postKey===x.post.key&&isShift(r.cells[day])).length<requiredSlots(x.post,day).length)
+     .sort((a,b)=>a.eligible.length-b.eligible.length);
+   for(const {post,slot,eligible} of scarce){
+     if(w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day])).length>=requiredSlots(post,day).length)continue;
+     const c=eligible.filter(e=>canWork(e,day)).sort((a,b)=>(a.primarySpecialty===post.key?0:1)-(b.primarySpecialty===post.key?0:1)||score(a,day,slot,a.primarySpecialty===post.key)-score(b,day,slot,b.primarySpecialty===post.key));
+     if(c[0])assign(c[0],day,slot);
+   }
+ }
  const maxSlots=Math.max(0,...dayOrder.map(d=>Math.max(0,...sortedPosts().map(post=>requiredSlots(post,d).length))));
  for(let slotIndex=0;slotIndex<maxSlots;slotIndex++){
    for(const day of dayOrder){
