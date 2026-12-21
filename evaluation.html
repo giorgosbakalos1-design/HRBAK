@@ -153,8 +153,8 @@ $('emailBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee'
    try{await navigator.share({title:subject,text:body,files:[file]});$('msg').textContent='Διάλεξε Gmail/Outlook για να σταλεί κείμενο και PDF μαζί.';return}catch{}
  }
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
- setTimeout(()=>{const shortBody=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΣυνολική αξιολόγηση: ${r.overall} (${r.average.toFixed(1)}/5)\n\nΜε εκτίμηση,\n${$('supervisor').value||$('manager').value||''}`;window.location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(shortBody)},600);
- $('msg').textContent='Το PDF κατέβηκε και άνοιξε email με το κείμενο. Επισύναψε το PDF πριν την αποστολή.'};
+ try{await navigator.clipboard.writeText(subject)}catch{} setTimeout(()=>{const shortBody=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΣυνολική αξιολόγηση: ${r.overall} (${r.average.toFixed(1)}/5)`;window.location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(shortBody)},600);
+ $('msg').textContent='Το PDF κατέβηκε, το θέμα αντιγράφηκε και άνοιξε email. Αν το θέμα είναι κενό, πάτα επικόλληση στο θέμα και επισύναψε το PDF.'};
 $('loginBtn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code?.includes('popup'))await signInWithRedirect(auth,new GoogleAuthProvider());else $('loginMsg').textContent=e.message}};
 $('logout').onclick=()=>signOut(auth);getRedirectResult(auth).catch(e=>$('loginMsg').textContent=e.message);
 onAuthStateChanged(auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];$('logout').classList.toggle('hidden',!u);
