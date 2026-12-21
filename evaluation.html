@@ -29,7 +29,7 @@ main{padding:14px;max-width:1180px;margin:auto}.card{background:rgba(255,255,255
 </div><p id="msg" class="small"></p></div>
 
 <div class="card"><h2>1. Παράγοντες απόδοσης</h2><p class="small">1 = Ποτέ · 2 = Λίγες φορές · 3 = Αρκετές φορές · 4 = Πολλές φορές · 5 = Σχεδόν πάντα</p><div id="criteria"></div>
-<div class="result"><div class="metric"><span class="small">Σύνολο</span><b id="total">0 / 50</b></div><div class="metric"><span class="small">Μέσος όρος</span><b id="average">0.0 / 5</b></div><div class="metric"><span class="small">Συνολική αξιολόγηση</span><b id="overall">—</b></div></div></div>
+<div class="result"><div class="metric"><span class="small">Σύνολο</span><b id="total">0 / 55</b></div><div class="metric"><span class="small">Μέσος όρος</span><b id="average">0.0 / 5</b></div><div class="metric"><span class="small">Συνολική αξιολόγηση</span><b id="overall">—</b></div></div></div>
 
 <div class="card"><h2>2. Κύρια επιτεύγματα / δυνατά σημεία</h2><textarea id="strengths"></textarea>
 <h2 style="margin-top:18px">3. Κύριες αδυναμίες / σημεία βελτίωσης</h2><textarea id="weaknesses"></textarea>
@@ -49,6 +49,7 @@ const CRITERIA=[
 'Γνωρίζει τις βασικές προωθητικές ενέργειες του καταστήματος',
 'Εφαρμόζει την διαδικασία επαφής με τον πελάτη',
 'Εφαρμόζει τους κανόνες υγιεινής και καθαριότητας στον χώρο εργασίας',
+'Εφαρμόζει σωστά τη διαδικασία ανακύκλωσης και διαχωρισμού απορριμμάτων στον χώρο εργασίας',
 'Εφαρμόζει τους κανόνες προσωπικής υγιεινής και καθαριότητας',
 'Ανταποκρίνεται αποτελεσματικά στο φόρτο εργασίας και στις προθεσμίες',
 'Είναι συνεπής στο ωράριο εργασίας',
@@ -74,7 +75,7 @@ function loadEval(id){const x=evaluations.find(e=>e.docId===id);if(!x)return;edi
  CRITERIA.forEach((_,i)=>document.querySelectorAll(`input[name=c${i}]`).forEach(r=>r.checked=Number(r.value)===Number(x.scores?.[i])));calc();scrollTo({top:0,behavior:'smooth'});$('msg').textContent='Άνοιξε αποθηκευμένη αξιολόγηση. Η αποθήκευση θα ενημερώσει αυτή την εγγραφή.'}
 function clearForm(){editingId=null;['period','supervisor','manager','strengths','weaknesses','comments'].forEach(id=>$(id).value='');$('date').value=new Date().toISOString().slice(0,10);document.querySelectorAll('.scores input').forEach(x=>x.checked=false);fillEmployee();calc();$('msg').textContent=''}
 $('newBtn').onclick=clearForm;$('printBtn').onclick=()=>print();
-$('saveBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');if(r.scores.some(x=>!x))return alert('Βάλε βαθμολογία και στα 10 κριτήρια.');
+$('saveBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');if(r.scores.some(x=>!x))return alert('Βάλε βαθμολογία και στα 11 κριτήρια.');
  const id=editingId||`${e.docId}-${Date.now()}`;await setDoc(doc(db,'schedule_evaluations',id),{employeeId:e.docId,employeeName:e.name,period:$('period').value.trim(),date:$('date').value,position:$('position').value.trim(),department:$('department').value.trim(),supervisor:$('supervisor').value.trim(),manager:$('manager').value.trim(),strengths:$('strengths').value.trim(),weaknesses:$('weaknesses').value.trim(),comments:$('comments').value.trim(),...r,evaluatorEmail:user.email,updatedAt:serverTimestamp()});editingId=id;$('msg').textContent='Η αξιολόγηση αποθηκεύτηκε.'};
 
 async function shareText(title,text){if(navigator.share){try{await navigator.share({title,text});return}catch{}}await navigator.clipboard.writeText(text);alert('Το κείμενο αντιγράφηκε. Επικόλλησέ το στο Viber ή όπου θέλεις.')}
