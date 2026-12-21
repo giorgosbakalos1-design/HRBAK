@@ -286,8 +286,21 @@ function openCellEditor(empId,postKey,day){
  <div class="field"><label>Τιμή</label><select id="cellKind"><option value="shift">Βάρδια</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option><option value="">Κενό</option></select></div>
  <div class="field"><label>Έναρξη</label><input id="cellStart" type="time" value="${(val.match(/(\d{1,2}:\d{2})/)||[])[1]||'9:00'}"></div>
  <div class="field"><label>Λήξη</label><input id="cellEnd" type="time" value="${(val.match(/-(\d{1,2}:\d{2})/)||[])[1]||'17:00'}"></div></div>
- <p class="small">Εξαίρεση ημέρας: <select id="cellException"><option value="">καμία</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option></select></p>
+ <div id="cellPresets" class="row" style="flex-wrap:wrap;gap:6px;margin:10px 0"></div><p class="small">Εξαίρεση ημέρας: <select id="cellException"><option value="">καμία</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option></select></p>
  <div class="row"><button id="cellSave" class="primary">Αποθήκευση</button><button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
+
+ const renderPresets=()=>{
+   const post=postByKey($('cellPost').value);
+   const starts=[...new Set([...(post?requiredSlots(post,day).map(x=>x.start):[]),'6:00','6:30','7:00','8:00','8:30','9:00','9:30','11:30','13:30','15:30'])];
+   $('cellPresets').innerHTML='<span class="small" style="width:100%">Ώρα έναρξης:</span>'+starts.map(t=>`<button type="button" data-start="${t}">${t}</button>`).join('');
+   $('cellPresets').querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{
+     $('cellKind').value='shift';$('cellStart').value=b.dataset.start.padStart(5,'0');
+     const [h,m]=b.dataset.start.split(':').map(Number),end=h*60+m+(e?.contractHours||8)*60;
+     $('cellEnd').value=String(Math.floor(end/60)%24).padStart(2,'0')+':'+String(end%60).padStart(2,'0');
+     $('cellPresets').querySelectorAll('button').forEach(x=>x.classList.toggle('primary',x===b));
+   });
+ };
+ $('cellPost').onchange=renderPresets;renderPresets();
  $('cellKind').value=isShift(val)?'shift':val;
  $('cellSave').onclick=async()=>{
    const newPost=$('cellPost').value,kind=$('cellKind').value;if(!canEditPost(newPost))return alert('Δεν έχεις δικαίωμα σε αυτό το πόστο.');
