@@ -132,7 +132,7 @@ function evaluationCanvas(){
   x.fillText('Υπογραφή εργαζομένου: ________________',60,1715);x.fillText('Υπογραφή προϊσταμένου: ________________',650,1715);
  });
 }
-$('sharePdfBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value);if(!e)return alert('Διάλεξε εργαζόμενο.');
+if($('sharePdfBtn'))$('sharePdfBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value);if(!e)return alert('Διάλεξε εργαζόμενο.');
  await shareCanvasPdf(evaluationCanvas(),`axiologisi-${e.name.replace(/\s+/g,'-')}.pdf`)};
 $('shareAllPdfBtn').onclick=async()=>{const q=$('search').value.toLowerCase();const list=evaluations.filter(x=>!q||`${x.employeeName} ${x.period}`.toLowerCase().includes(q)).sort((a,b)=>(b.average||0)-(a.average||0));
  if(!list.length)return alert('Δεν υπάρχουν αξιολογήσεις για PDF.');
