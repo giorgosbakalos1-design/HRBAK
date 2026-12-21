@@ -18,7 +18,7 @@ main{padding:14px;max-width:1180px;margin:auto}.card{background:rgba(255,255,255
 <main>
 <section id="login" class="card login"><h2>Σύνδεση</h2><p class="small">Η αξιολόγηση είναι ιδιωτική και ανοίγει μόνο για Admin ή Editor του προγράμματος.</p><button id="loginBtn" class="primary">Σύνδεση με Google</button><p id="loginMsg" class="small"></p></section>
 <section id="app" class="hidden">
-<div class="card"><div class="row"><h2 class="grow">Νέα αξιολόγηση</h2><button id="newBtn">Καθαρισμός</button><button id="printBtn">Εκτύπωση / PDF</button><button id="shareBtn">Κοινοποίηση κειμένου</button><button id="sharePdfBtn" class="primary">Κοινοποίηση PDF</button><button id="saveBtn" class="primary">Αποθήκευση</button></div>
+<div class="card"><div class="row"><h2 class="grow">Νέα αξιολόγηση</h2><button id="newBtn">Καθαρισμός</button><button id="printBtn">Εκτύπωση / PDF</button><button id="shareBtn">Κοινοποίηση κειμένου</button><button id="sharePdfBtn" class="primary">Κοινοποίηση PDF</button><button id="emailBtn">Email αξιολόγησης</button><button id="saveBtn" class="primary">Αποθήκευση</button></div>
 <div class="grid">
 <div><label>Εργαζόμενος</label><select id="employee"></select></div>
 <div><label>Περίοδος αξιολόγησης</label><input id="period" placeholder="π.χ. Δεκέμβριος 2026"></div>
@@ -80,7 +80,7 @@ $('saveBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee')
 
 async function shareText(title,text){if(navigator.share){try{await navigator.share({title,text});return}catch{}}await navigator.clipboard.writeText(text);alert('Το κείμενο αντιγράφηκε. Επικόλλησέ το στο Viber ή όπου θέλεις.')}
 $('shareBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');
- const text=`Αξιολόγηση προσωπικού\nΕργαζόμενος: ${e.name}\nΠερίοδος: ${$('period').value||'-'}\nΗμερομηνία: ${$('date').value||'-'}\nΘέση: ${$('position').value||'-'}\nΣύνολο: ${r.total}/${CRITERIA.length*5} · Μέσος όρος: ${r.average.toFixed(1)}/5\nΣυνολική αξιολόγηση: ${r.overall}\nΔυνατά σημεία: ${$('strengths').value||'-'}\nΣημεία βελτίωσης: ${$('weaknesses').value||'-'}\nΣχόλια: ${$('comments').value||'-'}`;
+ const text=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΑξιολόγηση προσωπικού\nΕργαζόμενος: ${e.name}\nΠερίοδος: ${$('period').value||'-'}\nΗμερομηνία: ${$('date').value||'-'}\nΘέση: ${$('position').value||'-'}\nΣύνολο: ${r.total}/${CRITERIA.length*5} · Μέσος όρος: ${r.average.toFixed(1)}/5\nΣυνολική αξιολόγηση: ${r.overall}\nΔυνατά σημεία: ${$('strengths').value||'-'}\nΣημεία βελτίωσης: ${$('weaknesses').value||'-'}\nΣχόλια: ${$('comments').value||'-'}`;
  await shareText('Αξιολόγηση '+e.name,text)};
 $('shareAllBtn').onclick=async()=>{const q=$('search').value.toLowerCase();const list=evaluations.filter(x=>!q||`${x.employeeName} ${x.period}`.toLowerCase().includes(q)).sort((a,b)=>(b.average||0)-(a.average||0));
  if(!list.length)return alert('Δεν υπάρχουν αξιολογήσεις για κοινοποίηση.');
@@ -140,6 +140,12 @@ $('shareAllPdfBtn').onclick=async()=>{const q=$('search').value.toLowerCase();co
   x.font='bold 24px Arial';x.fillText('Εργαζόμενος',60,y);x.fillText('Μέσος όρος',760,y);x.fillText('Αξιολόγηση',940,y);y+=24;x.beginPath();x.moveTo(60,y);x.lineTo(1180,y);x.stroke();y+=42;x.font='24px Arial';
   list.slice(0,30).forEach(item=>{x.fillText(String(item.employeeName).slice(0,38),60,y);x.fillText(Number(item.average||0).toFixed(1)+' / 5',790,y);x.fillText(String(item.overall||'').slice(0,24),940,y);y+=42})});
  await shareCanvasPdf(canvas,'axiologiseis-prosopikou.pdf')};
+
+$('emailBtn').onclick=()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');
+ const subject=`Αξιολόγηση εργαζομένου/ης ${e.name}${$('period').value?' · '+$('period').value:''}`;
+ const body=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΠερίοδος: ${$('period').value||'-'}\nΗμερομηνία: ${$('date').value||'-'}\nΘέση: ${$('position').value||'-'}\nΣύνολο: ${r.total}/${CRITERIA.length*5} · Μέσος όρος: ${r.average.toFixed(1)}/5\nΣυνολική αξιολόγηση: ${r.overall}\n\nΔυνατά σημεία: ${$('strengths').value||'-'}\nΣημεία βελτίωσης: ${$('weaknesses').value||'-'}\nΣχόλια: ${$('comments').value||'-'}\n\nΜε εκτίμηση,\n${$('supervisor').value||$('manager').value||''}`;
+ location.href=`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+ $('msg').textContent='Άνοιξε το email με έτοιμο κείμενο. Επισύναψε το PDF πριν το στείλεις.'};
 $('loginBtn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code?.includes('popup'))await signInWithRedirect(auth,new GoogleAuthProvider());else $('loginMsg').textContent=e.message}};
 $('logout').onclick=()=>signOut(auth);getRedirectResult(auth).catch(e=>$('loginMsg').textContent=e.message);
 onAuthStateChanged(auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];$('logout').classList.toggle('hidden',!u);
