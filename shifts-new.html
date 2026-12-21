@@ -233,6 +233,19 @@ function coverageWarnings(){
    }
   }
  }
+
+ // Sunday month warning + overfill + long streak
+ for(const post of sortedPosts().filter(p=>!isPostAdmin()||allowedPosts.includes(p.key))){
+   for(let day=0;day<7;day++){const req=requiredSlots(post,day).length,got=(w.rows||[]).filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).length;
+     if(req&&got>req)out.push({type:'yellow',text:`${DAYS[day]} · ${post.label}: υπερσυμπλήρωση (${got}/${req}).`});}
+ }
+ for(const e of state.employees.filter(e=>e.active!==false)){
+   const worksSunday=(w.rows||[]).some(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells?.[6]));
+   const prior=sundayCountMonth(e.id,currentMonday);
+   if(worksSunday&&prior>=2)out.push({type:'yellow',text:`Κυριακή · ${e.name}: έχει ήδη ${prior} Κυριακές αυτόν τον μήνα.`});
+   let streak=0,maxStreak=0;for(let day=0;day<7;day++){const works=(w.rows||[]).some(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells?.[day]));streak=works?streak+1:0;maxStreak=Math.max(maxStreak,streak)}
+   if(maxStreak>5)out.push({type:'yellow',text:`${e.name}: ${maxStreak} συνεχόμενες ημέρες εργασίας.`});
+ }
  return out;
 }
 function renderSchedule(){
@@ -291,6 +304,15 @@ function fixedValue(e,day,w){
  const f=e.fixedCells||e.fixedPattern;if(Array.isArray(f)&&f[day])return f[day];
  return '';
 }
+
+function sundayCountMonth(employeeId,monday){
+ const sun=addDays(monday,6),month=sun.slice(0,7);let n=0;
+ for(const [m,w] of Object.entries(state.weeks||{})){
+   if(m===monday)continue;const d=addDays(m,6);if(d.slice(0,7)!==month)continue;
+   if((w.rows||[]).some(r=>String(r.employeeId)===String(employeeId)&&isShift(r.cells?.[6])))n++;
+ }
+ return n;
+}
 function generateWeek(){
  const w={monday:currentMonday,rows:[],exceptions:currentWeek().exceptions||{},dayLoads:currentWeek().dayLoads||{}};
  const emps=state.employees.filter(e=>e.active!==false&&(e.targetDays??5)>0);
@@ -298,12 +320,14 @@ function generateWeek(){
  const getRow=(e,postKey)=>{const k=e.id+'|'+postKey;if(!rowMap.has(k)){const r={employeeId:e.id,name:e.name,postKey,isCover:postKey!==e.primarySpecialty,cells:Array(7).fill('')};rowMap.set(k,r);w.rows.push(r)}return rowMap.get(k)};
  // exceptions / fixed off-leave markers on primary rows
  for(const e of emps)for(let day=0;day<7;day++){const v=fixedValue(e,day,w);const primary=e.primarySpecialty||e.specialties?.[0]||sortedPosts()[0]?.key;if(v&&!isShift(v))getRow(e,primary).cells[day]=v;else if(isShift(v)){getRow(e,primary).cells[day]=v;assignedDay.add(e.id+':'+day);worked[e.id]++}}
- const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&(worked[e.id]<(e.targetDays??5))};
+ const canWork=(e,day)=>{const v=fixedValue(e,day,w);if(day===6&&sundayCountMonth(e.id,currentMonday)>=3)return false;return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&(worked[e.id]<(e.targetDays??5))};
  const score=(e,day,slot,primary)=>{
    let s=primary?0:100;
    s+=(worked[e.id]/(e.targetDays||5))*40;
    if(w.dayLoads?.[day]==='busy')s-=(e.skill||3)*3;
    if(w.dayLoads?.[day]==='light')s+=(e.skill||3);
+   if(day===6)s+=sundayCountMonth(e.id,currentMonday)*100;
+   let streak=0;for(let d=day-1;d>=0&&assignedDay.has(e.id+':'+d);d--)streak++;for(let d=day+1;d<7&&assignedDay.has(e.id+':'+d);d++)streak++;if(streak>=5)s+=500;else s+=streak*12;
    return s;
  };
  const assign=(e,day,slot)=>{getRow(e,slot.postKey).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
@@ -332,8 +356,8 @@ function generateWeek(){
      if(worked[e.id]>=(e.targetDays??5))break;
      if(!canWork(e,day))continue;
      const post=postByKey(e.primarySpecialty);if(!post)continue;
-     const slot=requiredSlots(post,day)[0]||{postKey:post.key,start:'9:00'};
-     assign(e,day,slot);
+     const req=requiredSlots(post,day).length,got=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day])).length;if(got>=req)continue;
+     const slot=requiredSlots(post,day)[got]||requiredSlots(post,day)[0];if(slot)assign(e,day,slot);
    }
    // mark remaining free days Ρ on primary row
    const primary=e.primarySpecialty||e.specialties?.[0];if(primary){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}
