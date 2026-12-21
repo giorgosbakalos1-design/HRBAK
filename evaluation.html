@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HRBAK · Αξιολόγηση Προσωπικού</title><meta name="theme-color" content="#3b4d43">
+<script>if(!new URLSearchParams(location.search).has('v'))location.replace(location.pathname+'?v='+Date.now())</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:radial-gradient(circle at top left,#526b5d,#3b4d43 45%,#2f3f36);color:#172033;min-height:100vh}
+header{background:rgba(15,23,42,.92);color:#fff;padding:14px 16px;border-bottom:1px solid rgba(16,185,129,.4);display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{margin:0;font-size:22px}.sub{color:#a7f3d0;font-size:13px}header a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);padding:8px 11px;border-radius:999px;font-weight:700}.grow{flex:1}
+main{padding:14px;max-width:1180px;margin:auto}.card{background:rgba(255,255,255,.98);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 18px 42px rgba(0,0,0,.2)}h2{margin:0 0 12px}.small{font-size:12px;color:#64748b}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:11px}label{font-size:12px;color:#64748b;display:block;margin-bottom:4px}input,select,textarea{width:100%;font:inherit;border:1px solid #b6c2d2;border-radius:11px;padding:10px;background:#fff}textarea{min-height:92px;resize:vertical}button{font:inherit;border:1px solid #b6c2d2;background:#fff;border-radius:11px;padding:10px 13px;font-weight:800;cursor:pointer}.primary{background:#4a5d52;color:#fff;border-color:#4a5d52}.danger{background:#fee2e2;color:#991b1b;border-color:#fecaca}.hidden{display:none!important}
+.criterion{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin:9px 0;background:#f8fafc}.scores{display:flex;gap:6px}.scores label{margin:0}.scores input{position:absolute;opacity:0}.scores span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid #b6c2d2;background:#fff;font-weight:900;cursor:pointer}.scores input:checked+span{background:#4a5d52;color:#fff;border-color:#4a5d52}.scale{display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:5px}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.metric{background:#eef6f1;border:1px solid #bbf7d0;border-radius:14px;padding:13px}.metric b{font-size:24px;display:block}.history{display:grid;gap:9px}.item{border:1px solid #e2e8f0;border-radius:13px;padding:11px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pill{background:#e2e8f0;border-radius:999px;padding:4px 9px;font-weight:800;font-size:12px}
+.login{max-width:460px;margin:8vh auto;background:#0f172a;color:#f8fafc}.login .small{color:#cbd5e1}
+@media(max-width:700px){.criterion{grid-template-columns:1fr}.scores{justify-content:space-between}.scores span{width:46px;height:46px}}
+@media print{header,.noPrint{display:none!important}body{background:#fff}main{padding:0;max-width:none}.card{box-shadow:none;border:1px solid #999;border-radius:0;break-inside:avoid}input,select,textarea{border:0;border-bottom:1px dotted #555;border-radius:0}.scores span{width:30px;height:30px}.criterion{padding:7px;margin:5px 0}}
+@page{size:A4 portrait;margin:10mm}
+</style></head><body>
+<header><div><h1>HRBAK</h1><div class="sub">Αξιολόγηση Προσωπικού · μόνο διαχειριστές</div></div><span class="grow"></span><a href="shifts.html">Εβδομαδιαίο Πρόγραμμα</a><a href="index.html">HRBAK προσωπικό</a><button id="logout" class="hidden">Αποσύνδεση</button></header>
+<main>
+<section id="login" class="card login"><h2>Σύνδεση</h2><p class="small">Η αξιολόγηση είναι ιδιωτική και ανοίγει μόνο για Admin ή Editor του προγράμματος.</p><button id="loginBtn" class="primary">Σύνδεση με Google</button><p id="loginMsg" class="small"></p></section>
+<section id="app" class="hidden">
+<div class="card"><div class="row"><h2 class="grow">Νέα αξιολόγηση</h2><button id="newBtn">Καθαρισμός</button><button id="printBtn">Εκτύπωση / PDF</button><button id="saveBtn" class="primary">Αποθήκευση</button></div>
+<div class="grid">
+<div><label>Εργαζόμενος</label><select id="employee"></select></div>
+<div><label>Περίοδος αξιολόγησης</label><input id="period" placeholder="π.χ. Δεκέμβριος 2026"></div>
+<div><label>Ημερομηνία</label><input id="date" type="date"></div>
+<div><label>Θέση / Πόστο</label><input id="position"></div>
+<div><label>Τμήμα</label><input id="department" placeholder="Αρτοποιείο / Σάντουιτς / Καφέ"></div>
+<div><label>Αξιολογητής / Προϊστάμενος</label><input id="supervisor"></div>
+</div><p id="msg" class="small"></p></div>
+
+<div class="card"><h2>1. Παράγοντες απόδοσης</h2><p class="small">1 = Ποτέ · 2 = Λίγες φορές · 3 = Αρκετές φορές · 4 = Πολλές φορές · 5 = Σχεδόν πάντα</p><div id="criteria"></div>
+<div class="result"><div class="metric"><span class="small">Σύνολο</span><b id="total">0 / 35</b></div><div class="metric"><span class="small">Μέσος όρος</span><b id="average">0.0 / 5</b></div><div class="metric"><span class="small">Συνολική αξιολόγηση</span><b id="overall">—</b></div></div></div>
+
+<div class="card"><h2>2. Κύρια επιτεύγματα / δυνατά σημεία</h2><textarea id="strengths"></textarea>
+<h2 style="margin-top:18px">3. Κύριες αδυναμίες / σημεία βελτίωσης</h2><textarea id="weaknesses"></textarea>
+<h2 style="margin-top:18px">4. Σχόλια αξιολόγησης</h2><textarea id="comments"></textarea>
+<div class="grid" style="margin-top:14px"><div><label>Υπεύθυνος καταστήματος</label><input id="manager"></div><div><label>Υπογραφή εργαζομένου</label><input placeholder="Υπογραφή / ημερομηνία"></div><div><label>Υπογραφή προϊσταμένου</label><input placeholder="Υπογραφή / ημερομηνία"></div></div></div>
+
+<div class="card noPrint"><div class="row"><h2 class="grow">Ιστορικό αξιολογήσεων</h2><input id="search" placeholder="Αναζήτηση εργαζομένου / περιόδου" style="max-width:320px"></div><div id="history" class="history"></div></div>
+</section></main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+import {getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+const firebaseConfig={"apiKey":"AIzaSyD08hLXxTry0Vq_IwsRIb5-Chl1_REz9Go","authDomain":"hrbak-b8476.firebaseapp.com","projectId":"hrbak-b8476","storageBucket":"hrbak-b8476.firebasestorage.app","messagingSenderId":"395175379581","appId":"1:395175379581:web:01d687b57507e907366714","measurementId":"G-LFBHEB10VQ"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CRITERIA=[
+'Μεριμνά για την ορθή διαχείριση του εξοπλισμού του τμήματος (μέσα μεταφοράς προϊόντων κ.α.) και τον ενδεδειγμένο τρόπο χρήσης τους',
+'Γνωρίζει τις βασικές προωθητικές ενέργειες του καταστήματος',
+'Εφαρμόζει την διαδικασία επαφής με τον πελάτη',
+'Εφαρμόζει τους κανόνες υγιεινής και καθαριότητας στον χώρο εργασίας',
+'Εφαρμόζει τους κανόνες προσωπικής υγιεινής και καθαριότητας',
+'Ανταποκρίνεται αποτελεσματικά στο φόρτο εργασίας και στις προθεσμίες',
+'Είναι συνεπής στο ωράριο εργασίας'];
+let user=null,role='pending',employees=[],posts=[],evaluations=[],editingId=null,unsubs=[];
+$('date').value=new Date().toISOString().slice(0,10);
+$('criteria').innerHTML=CRITERIA.map((c,i)=>`<div class="criterion"><div><b>${i+1}.</b> ${esc(c)}<div class="scale"><span>Ποτέ</span><span>Σχεδόν πάντα</span></div></div><div class="scores">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="c${i}" value="${n}"><span>${n}</span></label>`).join('')}</div></div>`).join('');
+document.querySelectorAll('.scores input').forEach(x=>x.onchange=calc);
+function scores(){return CRITERIA.map((_,i)=>Number(document.querySelector(`input[name=c${i}]:checked`)?.value||0))}
+function overall(avg){if(!avg)return'—';if(avg<2)return'Μη αποδεκτή';if(avg<2.8)return'Οριακά αποδεκτή';if(avg<3.6)return'Επαρκής';if(avg<4.5)return'Πλήρως αποδεκτή';return'Ανώτερη του στάνταρτ'}
+function calc(){const s=scores(),done=s.filter(Boolean),total=done.reduce((a,b)=>a+b,0),avg=done.length?total/done.length:0;$('total').textContent=`${total} / 35`;$('average').textContent=`${avg.toFixed(1)} / 5`;$('overall').textContent=overall(avg);return{scores:s,total,average:avg,overall:overall(avg)}}
+function renderEmployees(){const old=$('employee').value;$('employee').innerHTML=employees.slice().sort((a,b)=>a.name.localeCompare(b.name,'el')).map(e=>`<option value="${esc(e.docId)}">${esc(e.name)}</option>`).join('');if(old)$('employee').value=old;fillEmployee()}
+function fillEmployee(){const e=employees.find(x=>x.docId===$('employee').value);if(!e)return;const p=posts.find(x=>x.key===e.primarySpecialty);$('position').value=p?.label||e.primarySpecialty||'';$('department').value=p?.color==='orange'?'Καφέ / Ταμείο':'Αρτοποιείο / Σάντουιτς'}
+$('employee').onchange=fillEmployee;
+function renderHistory(){const q=$('search').value.toLowerCase();const list=evaluations.filter(x=>!q||`${x.employeeName} ${x.period}`.toLowerCase().includes(q)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ $('history').innerHTML=list.map(x=>`<div class="item"><div class="grow"><b>${esc(x.employeeName)}</b><br><span class="small">${esc(x.period||'')} · ${esc(x.date||'')}</span></div><span class="pill">${Number(x.average||0).toFixed(1)} / 5</span><span class="pill">${esc(x.overall||'')}</span><button data-load="${x.docId}">Άνοιγμα</button><button class="danger" data-del="${x.docId}">Διαγραφή</button></div>`).join('')||'<p class="small">Δεν υπάρχουν αξιολογήσεις ακόμη.</p>';
+ document.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>loadEval(b.dataset.load));
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Να διαγραφεί αυτή η αξιολόγηση;'))await deleteDoc(doc(db,'schedule_evaluations',b.dataset.del))});}
+$('search').oninput=renderHistory;
+function loadEval(id){const x=evaluations.find(e=>e.docId===id);if(!x)return;editingId=id;$('employee').value=x.employeeId;$('period').value=x.period||'';$('date').value=x.date||'';$('position').value=x.position||'';$('department').value=x.department||'';$('supervisor').value=x.supervisor||'';$('manager').value=x.manager||'';$('strengths').value=x.strengths||'';$('weaknesses').value=x.weaknesses||'';$('comments').value=x.comments||'';
+ CRITERIA.forEach((_,i)=>document.querySelectorAll(`input[name=c${i}]`).forEach(r=>r.checked=Number(r.value)===Number(x.scores?.[i])));calc();scrollTo({top:0,behavior:'smooth'});$('msg').textContent='Άνοιξε αποθηκευμένη αξιολόγηση. Η αποθήκευση θα ενημερώσει αυτή την εγγραφή.'}
+function clearForm(){editingId=null;['period','supervisor','manager','strengths','weaknesses','comments'].forEach(id=>$(id).value='');$('date').value=new Date().toISOString().slice(0,10);document.querySelectorAll('.scores input').forEach(x=>x.checked=false);fillEmployee();calc();$('msg').textContent=''}
+$('newBtn').onclick=clearForm;$('printBtn').onclick=()=>print();
+$('saveBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');if(r.scores.some(x=>!x))return alert('Βάλε βαθμολογία και στα 7 κριτήρια.');
+ const id=editingId||`${e.docId}-${Date.now()}`;await setDoc(doc(db,'schedule_evaluations',id),{employeeId:e.docId,employeeName:e.name,period:$('period').value.trim(),date:$('date').value,position:$('position').value.trim(),department:$('department').value.trim(),supervisor:$('supervisor').value.trim(),manager:$('manager').value.trim(),strengths:$('strengths').value.trim(),weaknesses:$('weaknesses').value.trim(),comments:$('comments').value.trim(),...r,evaluatorEmail:user.email,updatedAt:serverTimestamp()});editingId=id;$('msg').textContent='Η αξιολόγηση αποθηκεύτηκε.'};
+$('loginBtn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code?.includes('popup'))await signInWithRedirect(auth,new GoogleAuthProvider());else $('loginMsg').textContent=e.message}};
+$('logout').onclick=()=>signOut(auth);getRedirectResult(auth).catch(e=>$('loginMsg').textContent=e.message);
+onAuthStateChanged(auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];$('logout').classList.toggle('hidden',!u);
+ if(!u){$('login').classList.remove('hidden');$('app').classList.add('hidden');return}
+ unsubs.push(onSnapshot(doc(db,'schedule_users',u.uid),s=>{role=s.data()?.role||'pending';
+  if(!['admin','editor'].includes(role)){$('login').classList.remove('hidden');$('app').classList.add('hidden');$('loginMsg').textContent='Δεν έχεις πρόσβαση στην αξιολόγηση. Ζήτα από τον διαχειριστή ρόλο Admin ή Editor.';return}
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  unsubs.push(onSnapshot(collection(db,'schedule_employees'),s=>{employees=s.docs.map(d=>({docId:d.id,...d.data()}));renderEmployees()}));
+  unsubs.push(onSnapshot(collection(db,'schedule_posts'),s=>{posts=s.docs.map(d=>({docId:d.id,...d.data()}));fillEmployee()}));
+  unsubs.push(onSnapshot(collection(db,'schedule_evaluations'),s=>{evaluations=s.docs.map(d=>({docId:d.id,...d.data()}));renderHistory()},e=>$('msg').textContent='Χρειάζεται ενημέρωση κανόνων Firebase για τις αξιολογήσεις.'));
+ }));});
+calc();
+</script></body></html>
