@@ -307,7 +307,8 @@ function generateWeek(){
    return s;
  };
  const assign=(e,day,slot)=>{getRow(e,slot.postKey).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
- for(let day=0;day<7;day++){
+ // Reserve weekend/Friday coverage first, otherwise Mon-Fri exhausts day targets and Sat/Sun are left empty.
+ for(const day of [5,6,4,0,1,2,3]){
    const slots=allRequired(day), unfilled=[];
    // primary first, scarce posts first
    const ordered=[...slots].sort((a,b)=>emps.filter(e=>canWork(e,day)&&e.primarySpecialty===a.postKey).length-emps.filter(e=>canWork(e,day)&&e.primarySpecialty===b.postKey).length);
@@ -326,7 +327,7 @@ function generateWeek(){
  }
  // target days in primary post after required coverage attempted everywhere
  for(const e of emps){
-   const days=[0,1,2,3,4,5,6].sort((a,b)=>({busy:0,normal:1,light:2}[w.dayLoads?.[a]||'normal']-{busy:0,normal:1,light:2}[w.dayLoads?.[b]||'normal']));
+   const days=[5,6,4,0,1,2,3].sort((a,b)=>({busy:0,normal:1,light:2}[w.dayLoads?.[a]||'normal']-{busy:0,normal:1,light:2}[w.dayLoads?.[b]||'normal']));
    for(const day of days){
      if(worked[e.id]>=(e.targetDays??5))break;
      if(!canWork(e,day))continue;
