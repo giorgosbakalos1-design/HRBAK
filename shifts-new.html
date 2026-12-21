@@ -331,22 +331,28 @@ function generateWeek(){
    return s;
  };
  const assign=(e,day,slot)=>{getRow(e,slot.postKey).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
- // Reserve weekend/Friday coverage first, otherwise Mon-Fri exhausts day targets and Sat/Sun are left empty.
- for(const day of [5,6,4,0,1,2,3]){
-   const slots=allRequired(day), unfilled=[];
-   // primary first, scarce posts first
-   const ordered=[...slots].sort((a,b)=>emps.filter(e=>canWork(e,day)&&e.primarySpecialty===a.postKey).length-emps.filter(e=>canWork(e,day)&&e.primarySpecialty===b.postKey).length);
-   for(const slot of ordered){
-     const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===slot.postKey).sort((a,b)=>score(a,day,slot,true)-score(b,day,slot,true));
-     if(c[0])assign(c[0],day,slot);else unfilled.push(slot);
-   }
-   for(const slot of unfilled){
-     const c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(slot.postKey)).filter(e=>{
-       const mainReq=requiredSlots(postByKey(e.primarySpecialty)||{key:e.primarySpecialty},day).length;
-       const mainGot=w.rows.filter(r=>r.postKey===e.primarySpecialty&&isShift(r.cells[day])).length;
-       return mainGot>=mainReq;
-     }).sort((a,b)=>score(a,day,slot,false)-score(b,day,slot,false));
-     if(c[0])assign(c[0],day,slot);
+ // Distribute coverage across all days: fill the 1st required position of every post/day,
+ // then the 2nd, etc., so early/weekend days do not exhaust targets and leave Wed/Thu empty.
+ const loadRank=d=>({busy:0,normal:1,light:2}[w.dayLoads?.[d]||'normal']);
+ const dayOrder=[5,6,4,2,3,0,1].sort((a,b)=>loadRank(a)-loadRank(b));
+ const maxSlots=Math.max(0,...dayOrder.map(d=>Math.max(0,...sortedPosts().map(post=>requiredSlots(post,d).length))));
+ for(let slotIndex=0;slotIndex<maxSlots;slotIndex++){
+   for(const day of dayOrder){
+     const slots=sortedPosts().map(post=>requiredSlots(post,day)[slotIndex]).filter(Boolean);
+     const ordered=[...slots].sort((a,b)=>emps.filter(e=>canWork(e,day)&&e.primarySpecialty===a.postKey).length-emps.filter(e=>canWork(e,day)&&e.primarySpecialty===b.postKey).length);
+     const unfilled=[];
+     for(const slot of ordered){
+       const got=w.rows.filter(r=>r.postKey===slot.postKey&&isShift(r.cells[day])).length;
+       if(got>slotIndex)continue; // fixed shift already covers this position; do not overfill
+       const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===slot.postKey).sort((a,b)=>score(a,day,slot,true)-score(b,day,slot,true));
+       if(c[0])assign(c[0],day,slot);else unfilled.push(slot);
+     }
+     for(const slot of unfilled){
+       const got=w.rows.filter(r=>r.postKey===slot.postKey&&isShift(r.cells[day])).length;
+       if(got>slotIndex)continue;
+       const c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(slot.postKey)).sort((a,b)=>score(a,day,slot,false)-score(b,day,slot,false));
+       if(c[0])assign(c[0],day,slot);
+     }
    }
  }
  // target days in primary post after required coverage attempted everywhere
