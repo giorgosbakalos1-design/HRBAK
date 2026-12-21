@@ -362,6 +362,26 @@ function generateWeek(){
    // mark remaining free days Ρ on primary row
    const primary=e.primarySpecialty||e.specialties?.[0];if(primary){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}
  }
+
+ // Rebalance duplicate shifts: move excess from an overfilled post to an underfilled post
+ // with the same start time when the employee has that specialty (e.g. Ταμείο 1 -> Ταμείο 2).
+ for(let day=0;day<7;day++){
+   for(const post of sortedPosts()){
+     let req=requiredSlots(post,day).length;
+     let rows=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day]));
+     while(rows.length>req){
+       let moved=false;
+       for(const r of [...rows].reverse()){
+         const e=emps.find(x=>String(x.id)===String(r.employeeId));if(!e)continue;
+         const start=r.cells[day].split('-')[0];
+         const target=sortedPosts().find(tp=>tp.key!==post.key&&e.specialties?.includes(tp.key)&&requiredSlots(tp,day).some(sl=>sl.start===start)&&w.rows.filter(x=>x.postKey===tp.key&&isShift(x.cells[day])).length<requiredSlots(tp,day).length);
+         if(target){getRow(e,target.key).cells[day]=r.cells[day];r.cells[day]='';moved=true;break}
+       }
+       if(!moved)break;
+       rows=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day]));
+     }
+   }
+ }
  return w;
 }
 
