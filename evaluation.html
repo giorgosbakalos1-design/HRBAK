@@ -109,7 +109,7 @@ async function shareCanvasPdf(canvas,filename){
   const JsPDF=await loadJsPdf();const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
   pdf.addImage(canvas.toDataURL('image/jpeg',.95),'JPEG',0,0,210,297);
   const blob=pdf.output('blob');const file=new File([blob],filename,{type:'application/pdf'});window._lastPdf={blob,file,filename};
-  if(navigator.canShare?.({files:[file]})){await navigator.share({title:filename,files:[file]});$('msg').textContent='Το PDF είναι έτοιμο για κοινοποίηση.'}
+  if(canFileShare&&navigator.canShare?.({files:[file]})){await navigator.share({title:filename,files:[file]});$('msg').textContent='Το PDF είναι έτοιμο για κοινοποίηση.'}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('msg').textContent='Το PDF κατέβηκε. Επισύναψέ το στο Viber ή email.'}
  }catch(e){$('msg').textContent='Δεν δημιουργήθηκε PDF. Δοκίμασε Εκτύπωση / PDF.'}
 }
@@ -142,14 +142,14 @@ $('shareAllPdfBtn').onclick=async()=>{const q=$('search').value.toLowerCase();co
  await shareCanvasPdf(canvas,'axiologiseis-prosopikou.pdf')};
 
 
-$('emailBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');const canFileShare=!!navigator.canShare?.({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]});const mailWin=canFileShare?null:window.open('about:blank','_blank');
+$('emailBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');const canFileShare=innerWidth<900&&!!navigator.canShare?.({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]});const mailWin=canFileShare?null:window.open('about:blank','_blank');
  const subject=`Αξιολόγηση ${e.name}`;
  const body=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΠερίοδος: ${$('period').value||'-'}\nΗμερομηνία: ${$('date').value||'-'}\nΘέση: ${$('position').value||'-'}\nΣύνολο: ${r.total}/${CRITERIA.length*5} · Μέσος όρος: ${r.average.toFixed(1)}/5\nΣυνολική αξιολόγηση: ${r.overall}\n\nΔυνατά σημεία: ${$('strengths').value||'-'}\nΣημεία βελτίωσης: ${$('weaknesses').value||'-'}\nΣχόλια: ${$('comments').value||'-'}\n\nΜε εκτίμηση,\n${$('supervisor').value||$('manager').value||''}`;
  // Generate PDF first.
  const JsPDF=await loadJsPdf();const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
  pdf.addImage(evaluationCanvas().toDataURL('image/jpeg',.95),'JPEG',0,0,210,297);
  const blob=pdf.output('blob'),filename=`axiologisi-${e.name.replace(/\s+/g,'-')}.pdf`,file=new File([blob],filename,{type:'application/pdf'});
- if(navigator.canShare?.({files:[file]})){
+ if(canFileShare&&navigator.canShare?.({files:[file]})){
    try{await navigator.share({title:subject,text:body,files:[file]});$('msg').textContent='Διάλεξε Gmail/Outlook για να σταλεί κείμενο και PDF μαζί.';return}catch{}
  }
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
