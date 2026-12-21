@@ -95,8 +95,8 @@ async function loadHtml2Pdf(){
 async function sharePdfElement(element,filename){
  $('msg').textContent='Δημιουργείται PDF…';
  const wrap=document.createElement('div');
- wrap.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#172033;padding:24px;font-family:Inter,Arial,sans-serif';
- wrap.appendChild(element);document.body.appendChild(wrap);
+ wrap.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;width:100%;background:#fff;color:#172033;padding:24px;font-family:Inter,Arial,sans-serif';
+ element.style.maxWidth='794px';element.style.margin='0 auto';wrap.appendChild(element);document.body.appendChild(wrap);await new Promise(r=>setTimeout(r,350));
  try{
   const html2pdf=await loadHtml2Pdf();
   const blob=await html2pdf().set({margin:8,filename,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(wrap).outputPdf('blob');
