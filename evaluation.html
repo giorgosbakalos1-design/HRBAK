@@ -11,14 +11,14 @@ main{padding:14px;max-width:1180px;margin:auto}.card{background:rgba(255,255,255
 .result{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.metric{background:#eef6f1;border:1px solid #bbf7d0;border-radius:14px;padding:13px}.metric b{font-size:24px;display:block}.history{display:grid;gap:9px}.item{border:1px solid #e2e8f0;border-radius:13px;padding:11px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pill{background:#e2e8f0;border-radius:999px;padding:4px 9px;font-weight:800;font-size:12px}
 .login{max-width:460px;margin:8vh auto;background:#0f172a;color:#f8fafc}.login .small{color:#cbd5e1}
 @media(max-width:700px){.criterion{grid-template-columns:1fr}.scores{justify-content:space-between}.scores span{width:46px;height:46px}}
-@media print{header,.noPrint,#newBtn,#printBtn,#saveBtn,#shareBtn,#shareAllBtn{display:none!important}body{background:#fff}main{padding:0;max-width:none;width:100%}.card{box-shadow:none;border:1px solid #999;border-radius:0;break-inside:avoid;padding:10px;margin-bottom:8px}h2{font-size:15px;margin-bottom:7px}.grid{grid-template-columns:repeat(3,1fr);gap:7px}input,select,textarea{border:0;border-bottom:1px dotted #555;border-radius:0;padding:4px;font-size:11px}textarea{min-height:48px}.criterion{grid-template-columns:1fr auto;padding:5px 7px;margin:4px 0;font-size:11px}.scores{gap:3px}.scores span{width:24px;height:24px;font-size:11px}.scale{display:none}.result{gap:6px}.metric{padding:7px}.metric b{font-size:16px}}
+@media print{header,.noPrint,#newBtn,#printBtn,#saveBtn,#shareBtn,#sharePdfBtn,#shareAllBtn,#shareAllPdfBtn{display:none!important}body{background:#fff}main{padding:0;max-width:none;width:100%}.card{box-shadow:none;border:1px solid #999;border-radius:0;break-inside:avoid;padding:10px;margin-bottom:8px}h2{font-size:15px;margin-bottom:7px}.grid{grid-template-columns:repeat(3,1fr);gap:7px}input,select,textarea{border:0;border-bottom:1px dotted #555;border-radius:0;padding:4px;font-size:11px}textarea{min-height:48px}.criterion{grid-template-columns:1fr auto;padding:5px 7px;margin:4px 0;font-size:11px}.scores{gap:3px}.scores span{width:24px;height:24px;font-size:11px}.scale{display:none}.result{gap:6px}.metric{padding:7px}.metric b{font-size:16px}}
 @page{size:A4 portrait;margin:8mm}
 </style></head><body>
 <header><div><h1>HRBAK</h1><div class="sub">Αξιολόγηση Προσωπικού · μόνο διαχειριστές</div></div><span class="grow"></span><a href="shifts.html">Εβδομαδιαίο Πρόγραμμα</a><a href="index.html">HRBAK προσωπικό</a><button id="logout" class="hidden">Αποσύνδεση</button></header>
 <main>
 <section id="login" class="card login"><h2>Σύνδεση</h2><p class="small">Η αξιολόγηση είναι ιδιωτική και ανοίγει μόνο για Admin ή Editor του προγράμματος.</p><button id="loginBtn" class="primary">Σύνδεση με Google</button><p id="loginMsg" class="small"></p></section>
 <section id="app" class="hidden">
-<div class="card"><div class="row"><h2 class="grow">Νέα αξιολόγηση</h2><button id="newBtn">Καθαρισμός</button><button id="printBtn">Εκτύπωση / PDF</button><button id="shareBtn">Κοινοποίηση αξιολόγησης</button><button id="saveBtn" class="primary">Αποθήκευση</button></div>
+<div class="card"><div class="row"><h2 class="grow">Νέα αξιολόγηση</h2><button id="newBtn">Καθαρισμός</button><button id="printBtn">Εκτύπωση / PDF</button><button id="shareBtn">Κοινοποίηση κειμένου</button><button id="sharePdfBtn" class="primary">Κοινοποίηση PDF</button><button id="saveBtn" class="primary">Αποθήκευση</button></div>
 <div class="grid">
 <div><label>Εργαζόμενος</label><select id="employee"></select></div>
 <div><label>Περίοδος αξιολόγησης</label><input id="period" placeholder="π.χ. Δεκέμβριος 2026"></div>
@@ -36,7 +36,7 @@ main{padding:14px;max-width:1180px;margin:auto}.card{background:rgba(255,255,255
 <h2 style="margin-top:18px">4. Σχόλια αξιολόγησης</h2><textarea id="comments"></textarea>
 <div class="grid" style="margin-top:14px"><div><label>Υπεύθυνος καταστήματος</label><input id="manager"></div><div><label>Υπογραφή εργαζομένου</label><input placeholder="Υπογραφή / ημερομηνία"></div><div><label>Υπογραφή προϊσταμένου</label><input placeholder="Υπογραφή / ημερομηνία"></div></div></div>
 
-<div class="card noPrint"><div class="row"><h2 class="grow">Ιστορικό αξιολογήσεων</h2><input id="search" placeholder="Αναζήτηση εργαζομένου / περιόδου" style="max-width:320px"><button id="shareAllBtn">Κοινοποίηση όλων</button></div><div id="history" class="history"></div></div>
+<div class="card noPrint"><div class="row"><h2 class="grow">Ιστορικό αξιολογήσεων</h2><input id="search" placeholder="Αναζήτηση εργαζομένου / περιόδου" style="max-width:320px"><button id="shareAllBtn">Κοινοποίηση όλων (κείμενο)</button><button id="shareAllPdfBtn">Όλες σε PDF</button></div><div id="history" class="history"></div></div>
 </section></main>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
@@ -85,6 +85,40 @@ $('shareAllBtn').onclick=async()=>{const q=$('search').value.toLowerCase();const
  if(!list.length)return alert('Δεν υπάρχουν αξιολογήσεις για κοινοποίηση.');
  const period=list[0].period||'';const text=`Αξιολογήσεις προσωπικού${period?' · '+period:''}\n\n`+list.map((x,i)=>`${i+1}. ${x.employeeName}: ${Number(x.average||0).toFixed(1)}/5 · ${x.overall||''}`).join('\n');
  await shareText('Αξιολογήσεις προσωπικού',text)};
+
+async function loadHtml2Pdf(){
+ if(window.html2pdf)return window.html2pdf;
+ await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc)});
+ return window.html2pdf;
+}
+async function sharePdfElement(element,filename){
+ $('msg').textContent='Δημιουργείται PDF…';
+ const wrap=document.createElement('div');
+ wrap.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#172033;padding:24px;font-family:Inter,Arial,sans-serif';
+ wrap.appendChild(element);document.body.appendChild(wrap);
+ try{
+  const html2pdf=await loadHtml2Pdf();
+  const blob=await html2pdf().set({margin:8,filename,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(wrap).outputPdf('blob');
+  const file=new File([blob],filename,{type:'application/pdf'});
+  if(navigator.canShare?.({files:[file]})){await navigator.share({title:filename,files:[file]});$('msg').textContent='Το PDF είναι έτοιμο για κοινοποίηση.'}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('msg').textContent='Το PDF κατέβηκε. Επισύναψέ το στο Viber ή email.'}
+ }catch(e){$('msg').textContent='Δεν δημιουργήθηκε PDF. Δοκίμασε Εκτύπωση / PDF.'}
+ wrap.remove();
+}
+function evaluationPdfClone(){
+ const source=[...document.querySelectorAll('#app > .card')].slice(0,3);
+ const box=document.createElement('div');
+ box.innerHTML='<h1 style="font-size:22px;margin:0 0 4px">HRBAK · Αξιολόγηση Προσωπικού</h1><p style="color:#64748b;margin:0 0 16px">Employee Performance</p>';
+ for(const card of source){const c=card.cloneNode(true);c.querySelectorAll('button').forEach(b=>b.remove());c.style.boxShadow='none';c.style.border='1px solid #cbd5e1';c.style.marginBottom='12px';box.appendChild(c)}
+ box.querySelectorAll('input,select,textarea').forEach(el=>{const v=el.tagName==='SELECT'?el.options[el.selectedIndex]?.text:el.value;const d=document.createElement('div');d.textContent=v||'—';d.style.cssText='border-bottom:1px dotted #64748b;padding:5px 2px;min-height:28px;white-space:pre-wrap';el.replaceWith(d)});
+ return box;
+}
+$('sharePdfBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value);if(!e)return alert('Διάλεξε εργαζόμενο.');
+ await sharePdfElement(evaluationPdfClone(),`axiologisi-${e.name.replace(/\s+/g,'-')}.pdf`)};
+$('shareAllPdfBtn').onclick=async()=>{const q=$('search').value.toLowerCase();const list=evaluations.filter(x=>!q||`${x.employeeName} ${x.period}`.toLowerCase().includes(q)).sort((a,b)=>(b.average||0)-(a.average||0));
+ if(!list.length)return alert('Δεν υπάρχουν αξιολογήσεις για PDF.');
+ const box=document.createElement('div');box.innerHTML=`<h1 style="font-size:22px">HRBAK · Αξιολογήσεις Προσωπικού</h1><p>${esc(list[0].period||'')}</p><table style="width:100%;border-collapse:collapse"><tr><th style="border:1px solid #999;padding:8px;text-align:left">Εργαζόμενος</th><th style="border:1px solid #999;padding:8px">Μέσος όρος</th><th style="border:1px solid #999;padding:8px;text-align:left">Συνολική αξιολόγηση</th></tr>${list.map(x=>`<tr><td style="border:1px solid #999;padding:8px">${esc(x.employeeName)}</td><td style="border:1px solid #999;padding:8px;text-align:center">${Number(x.average||0).toFixed(1)} / 5</td><td style="border:1px solid #999;padding:8px">${esc(x.overall||'')}</td></tr>`).join('')}</table>`;
+ await sharePdfElement(box,'axiologiseis-prosopikou.pdf')};
 $('loginBtn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code?.includes('popup'))await signInWithRedirect(auth,new GoogleAuthProvider());else $('loginMsg').textContent=e.message}};
 $('logout').onclick=()=>signOut(auth);getRedirectResult(auth).catch(e=>$('loginMsg').textContent=e.message);
 onAuthStateChanged(auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];$('logout').classList.toggle('hidden',!u);
