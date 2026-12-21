@@ -18,7 +18,7 @@ main{padding:14px;max-width:1180px;margin:auto}.card{background:rgba(255,255,255
 <main>
 <section id="login" class="card login"><h2>Σύνδεση</h2><p class="small">Η αξιολόγηση είναι ιδιωτική και ανοίγει μόνο για Admin ή Editor του προγράμματος.</p><button id="loginBtn" class="primary">Σύνδεση με Google</button><p id="loginMsg" class="small"></p></section>
 <section id="app" class="hidden">
-<div class="card"><div class="row"><h2 class="grow">Νέα αξιολόγηση</h2><button id="newBtn">Καθαρισμός</button><button id="printBtn">Εκτύπωση / PDF</button><button id="shareBtn">Κοινοποίηση κειμένου</button><button id="sharePdfBtn" class="primary">Κοινοποίηση PDF</button><button id="emailBtn">Email αξιολόγησης</button><button id="saveBtn" class="primary">Αποθήκευση</button></div>
+<div class="card"><div class="row"><h2 class="grow">Νέα αξιολόγηση</h2><button id="newBtn">Καθαρισμός</button><button id="printBtn">Εκτύπωση / PDF</button><button id="shareBtn">Κοινοποίηση κειμένου</button><button id="sharePdfBtn" class="primary">Κοινοποίηση PDF</button><button id="emailBtn">Email με PDF</button><button id="saveBtn" class="primary">Αποθήκευση</button></div>
 <div class="grid">
 <div><label>Εργαζόμενος</label><select id="employee"></select></div>
 <div><label>Περίοδος αξιολόγησης</label><input id="period" placeholder="π.χ. Δεκέμβριος 2026"></div>
@@ -108,7 +108,7 @@ async function shareCanvasPdf(canvas,filename){
  try{
   const JsPDF=await loadJsPdf();const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
   pdf.addImage(canvas.toDataURL('image/jpeg',.95),'JPEG',0,0,210,297);
-  const blob=pdf.output('blob');const file=new File([blob],filename,{type:'application/pdf'});
+  const blob=pdf.output('blob');const file=new File([blob],filename,{type:'application/pdf'});window._lastPdf={blob,file,filename};
   if(navigator.canShare?.({files:[file]})){await navigator.share({title:filename,files:[file]});$('msg').textContent='Το PDF είναι έτοιμο για κοινοποίηση.'}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('msg').textContent='Το PDF κατέβηκε. Επισύναψέ το στο Viber ή email.'}
  }catch(e){$('msg').textContent='Δεν δημιουργήθηκε PDF. Δοκίμασε Εκτύπωση / PDF.'}
@@ -141,11 +141,20 @@ $('shareAllPdfBtn').onclick=async()=>{const q=$('search').value.toLowerCase();co
   list.slice(0,30).forEach(item=>{x.fillText(String(item.employeeName).slice(0,38),60,y);x.fillText(Number(item.average||0).toFixed(1)+' / 5',790,y);x.fillText(String(item.overall||'').slice(0,24),940,y);y+=42})});
  await shareCanvasPdf(canvas,'axiologiseis-prosopikou.pdf')};
 
-$('emailBtn').onclick=()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');
+
+$('emailBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');
  const subject=`Αξιολόγηση εργαζομένου/ης ${e.name}${$('period').value?' · '+$('period').value:''}`;
  const body=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΠερίοδος: ${$('period').value||'-'}\nΗμερομηνία: ${$('date').value||'-'}\nΘέση: ${$('position').value||'-'}\nΣύνολο: ${r.total}/${CRITERIA.length*5} · Μέσος όρος: ${r.average.toFixed(1)}/5\nΣυνολική αξιολόγηση: ${r.overall}\n\nΔυνατά σημεία: ${$('strengths').value||'-'}\nΣημεία βελτίωσης: ${$('weaknesses').value||'-'}\nΣχόλια: ${$('comments').value||'-'}\n\nΜε εκτίμηση,\n${$('supervisor').value||$('manager').value||''}`;
- location.href=`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
- $('msg').textContent='Άνοιξε το email με έτοιμο κείμενο. Επισύναψε το PDF πριν το στείλεις.'};
+ // Generate PDF first.
+ const JsPDF=await loadJsPdf();const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+ pdf.addImage(evaluationCanvas().toDataURL('image/jpeg',.95),'JPEG',0,0,210,297);
+ const blob=pdf.output('blob'),filename=`axiologisi-${e.name.replace(/\s+/g,'-')}.pdf`,file=new File([blob],filename,{type:'application/pdf'});
+ if(navigator.canShare?.({files:[file]})){
+   try{await navigator.share({title:subject,text:body,files:[file]});$('msg').textContent='Διάλεξε Gmail/Outlook για να σταλεί κείμενο και PDF μαζί.';return}catch{}
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ setTimeout(()=>{location.href=`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`},600);
+ $('msg').textContent='Το PDF κατέβηκε και άνοιξε email με το κείμενο. Επισύναψε το PDF πριν την αποστολή.'};
 $('loginBtn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code?.includes('popup'))await signInWithRedirect(auth,new GoogleAuthProvider());else $('loginMsg').textContent=e.message}};
 $('logout').onclick=()=>signOut(auth);getRedirectResult(auth).catch(e=>$('loginMsg').textContent=e.message);
 onAuthStateChanged(auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];$('logout').classList.toggle('hidden',!u);
