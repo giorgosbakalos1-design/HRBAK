@@ -28,7 +28,7 @@ main{padding:14px;max-width:1180px;margin:auto}.card{background:rgba(255,255,255
 <div><label>Αξιολογητής / Προϊστάμενος</label><input id="supervisor"></div>
 </div><p id="msg" class="small"></p></div>
 
-<div class="card"><h2>1. Παράγοντες απόδοσης</h2><p class="small">1 = Ποτέ · 2 = Λίγες φορές · 3 = Αρκετές φορές · 4 = Πολλές φορές · 5 = Σχεδόν πάντα</p><div id="criteria"></div>
+<div class="card"><h2>1. Παράγοντες απόδοσης</h2><p class="small">1 = Ποτέ · 2 = Λίγες φορές · 3 = Αρκετές φορές · 4 = Πολλές φορές · 5 = Σχεδόν πάντα</p><div id="criteria"></div><button id="addCriterionBtn" class="noPrint" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:800;margin:8px 0">+ Προσθήκη γραμμής αξιολόγησης</button>
 <div class="result"><div class="metric"><span class="small">Σύνολο</span><b id="total">0 / 55</b></div><div class="metric"><span class="small">Μέσος όρος</span><b id="average">0.0 / 5</b></div><div class="metric"><span class="small">Συνολική αξιολόγηση</span><b id="overall">—</b></div></div></div>
 
 <div class="card"><h2>2. Κύρια επιτεύγματα / δυνατά σημεία</h2><textarea id="strengths"></textarea>
@@ -56,13 +56,19 @@ const CRITERIA=[
 'Διατηρεί ευγενική και επαγγελματική συμπεριφορά προς τους πελάτες',
 'Συνεργάζεται αρμονικά και με σεβασμό με τους συναδέλφους',
 'Τηρεί τον χρόνο και τη διαδικασία του διαλείμματος'];
-let user=null,role='pending',employees=[],posts=[],evaluations=[],editingId=null,unsubs=[];
+let user=null,role='pending',employees=[],posts=[],evaluations=[],editingId=null,unsubs=[],criteria=[...CRITERIA];
 $('date').value=new Date().toISOString().slice(0,10);
-$('criteria').innerHTML=CRITERIA.map((c,i)=>`<div class="criterion"><div><b>${i+1}.</b> ${esc(c)}<div class="scale"><span>Ποτέ</span><span>Σχεδόν πάντα</span></div></div><div class="scores">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="c${i}" value="${n}"><span>${n}</span></label>`).join('')}</div></div>`).join('');
-document.querySelectorAll('.scores input').forEach(x=>x.onchange=calc);
-function scores(){return CRITERIA.map((_,i)=>Number(document.querySelector(`input[name=c${i}]:checked`)?.value||0))}
+function renderCriteria(saved=[]){
+ $('criteria').innerHTML=criteria.map((c,i)=>`<div class="criterion"><div><b>${i+1}.</b> ${esc(c)}<div class="scale"><span>Ποτέ</span><span>Σχεδόν πάντα</span></div><button type="button" class="noPrint naBtn" data-na="${i}" style="margin-top:8px;font-size:12px">Δεν αξιολογείται γι' αυτό το πόστο</button></div><div class="scores">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="c${i}" value="${n}" ${Number(saved[i])===n?'checked':''}><span>${n}</span></label>`).join('')}<label title="Δεν αξιολογείται"><input type="radio" name="c${i}" value="-1" ${Number(saved[i])===-1?'checked':''}><span style="width:auto;padding:0 10px;border-radius:999px;font-size:12px">Δ/Α</span></label></div></div>`).join('');
+ document.querySelectorAll('.scores input').forEach(x=>x.onchange=calc);
+ document.querySelectorAll('[data-na]').forEach(b=>b.onclick=()=>{const r=document.querySelector(`input[name=c${b.dataset.na}][value="-1"]`);if(r){r.checked=true;calc()}});
+ calc();
+}
+function scores(){return criteria.map((_,i)=>Number(document.querySelector(`input[name=c${i}]:checked`)?.value||0))}
+$('addCriterionBtn').onclick=()=>{const text=prompt('Γράψε το νέο κριτήριο αξιολόγησης:');if(!text?.trim())return;const saved=scores();criteria.push(text.trim());renderCriteria(saved)};
 function overall(avg){if(!avg)return'—';if(avg<2)return'Μη αποδεκτή';if(avg<2.8)return'Οριακά αποδεκτή';if(avg<3.6)return'Επαρκής';if(avg<4.5)return'Πλήρως αποδεκτή';return'Ανώτερη του στάνταρτ'}
-function calc(){const s=scores(),done=s.filter(Boolean),total=done.reduce((a,b)=>a+b,0),avg=done.length?total/done.length:0;$('total').textContent=`${total} / ${CRITERIA.length*5}`;$('average').textContent=`${avg.toFixed(1)} / 5`;$('overall').textContent=overall(avg);return{scores:s,total,average:avg,overall:overall(avg)}}
+function calc(){const s=scores(),done=s.filter(x=>x>0),total=done.reduce((a,b)=>a+b,0),avg=done.length?total/done.length:0,max=done.length*5;$('total').textContent=`${total} / ${max}`;$('average').textContent=`${avg.toFixed(1)} / 5`;$('overall').textContent=overall(avg);return{scores:s,criteria:[...criteria],total,max,average:avg,overall:overall(avg)}}
+renderCriteria();
 function renderEmployees(){const old=$('employee').value;$('employee').innerHTML=employees.slice().sort((a,b)=>a.name.localeCompare(b.name,'el')).map(e=>`<option value="${esc(e.docId)}">${esc(e.name)}</option>`).join('');if(old)$('employee').value=old;fillEmployee()}
 function fillEmployee(){const e=employees.find(x=>x.docId===$('employee').value);if(!e)return;const p=posts.find(x=>x.key===e.primarySpecialty);$('position').value=p?.label||e.primarySpecialty||'';$('department').value=p?.color==='orange'?'Καφέ / Ταμείο':'Αρτοποιείο / Σάντουιτς'}
 $('employee').onchange=fillEmployee;
@@ -72,15 +78,15 @@ function renderHistory(){const q=$('search').value.toLowerCase();const list=eval
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Να διαγραφεί αυτή η αξιολόγηση;'))await deleteDoc(doc(db,'schedule_evaluations',b.dataset.del))});}
 $('search').oninput=renderHistory;
 function loadEval(id){const x=evaluations.find(e=>e.docId===id);if(!x)return;editingId=id;$('employee').value=x.employeeId;$('period').value=x.period||'';$('date').value=x.date||'';$('position').value=x.position||'';$('department').value=x.department||'';$('supervisor').value=x.supervisor||'';$('manager').value=x.manager||'';$('strengths').value=x.strengths||'';$('weaknesses').value=x.weaknesses||'';$('comments').value=x.comments||'';
- CRITERIA.forEach((_,i)=>document.querySelectorAll(`input[name=c${i}]`).forEach(r=>r.checked=Number(r.value)===Number(x.scores?.[i])));calc();scrollTo({top:0,behavior:'smooth'});$('msg').textContent='Άνοιξε αποθηκευμένη αξιολόγηση. Η αποθήκευση θα ενημερώσει αυτή την εγγραφή.'}
-function clearForm(){editingId=null;['period','supervisor','manager','strengths','weaknesses','comments'].forEach(id=>$(id).value='');$('date').value=new Date().toISOString().slice(0,10);document.querySelectorAll('.scores input').forEach(x=>x.checked=false);fillEmployee();calc();$('msg').textContent=''}
+ criteria=[...(x.criteria?.length?x.criteria:CRITERIA)];renderCriteria(x.scores||[]);scrollTo({top:0,behavior:'smooth'});$('msg').textContent='Άνοιξε αποθηκευμένη αξιολόγηση. Η αποθήκευση θα ενημερώσει αυτή την εγγραφή.'}
+function clearForm(){editingId=null;['period','supervisor','manager','strengths','weaknesses','comments'].forEach(id=>$(id).value='');$('date').value=new Date().toISOString().slice(0,10);criteria=[...CRITERIA];renderCriteria();fillEmployee();$('msg').textContent=''}
 $('newBtn').onclick=clearForm;$('printBtn').onclick=()=>print();
-$('saveBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');if(r.scores.some(x=>!x))return alert('Βάλε βαθμολογία και στα 11 κριτήρια.');
+$('saveBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');if(r.scores.some(x=>!x))return alert('Βάλε βαθμολογία ή «Δεν αξιολογείται» σε κάθε γραμμή.');if(!r.scores.some(x=>x>0))return alert('Βάλε βαθμολογία σε τουλάχιστον μία γραμμή.');
  const id=editingId||`${e.docId}-${Date.now()}`;await setDoc(doc(db,'schedule_evaluations',id),{employeeId:e.docId,employeeName:e.name,period:$('period').value.trim(),date:$('date').value,position:$('position').value.trim(),department:$('department').value.trim(),supervisor:$('supervisor').value.trim(),manager:$('manager').value.trim(),strengths:$('strengths').value.trim(),weaknesses:$('weaknesses').value.trim(),comments:$('comments').value.trim(),...r,evaluatorEmail:user.email,updatedAt:serverTimestamp()});editingId=id;$('msg').textContent='Η αξιολόγηση αποθηκεύτηκε.'};
 
 async function shareText(title,text){if(navigator.share){try{await navigator.share({title,text});return}catch{}}await navigator.clipboard.writeText(text);alert('Το κείμενο αντιγράφηκε. Επικόλλησέ το στο Viber ή όπου θέλεις.')}
 $('shareBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');
- const text=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΑξιολόγηση προσωπικού\nΕργαζόμενος: ${e.name}\nΠερίοδος: ${$('period').value||'-'}\nΗμερομηνία: ${$('date').value||'-'}\nΘέση: ${$('position').value||'-'}\nΣύνολο: ${r.total}/${CRITERIA.length*5} · Μέσος όρος: ${r.average.toFixed(1)}/5\nΣυνολική αξιολόγηση: ${r.overall}\nΔυνατά σημεία: ${$('strengths').value||'-'}\nΣημεία βελτίωσης: ${$('weaknesses').value||'-'}\nΣχόλια: ${$('comments').value||'-'}`;
+ const text=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΑξιολόγηση προσωπικού\nΕργαζόμενος: ${e.name}\nΠερίοδος: ${$('period').value||'-'}\nΗμερομηνία: ${$('date').value||'-'}\nΘέση: ${$('position').value||'-'}\nΣύνολο: ${r.total}/${r.max} · Μέσος όρος: ${r.average.toFixed(1)}/5\nΣυνολική αξιολόγηση: ${r.overall}\nΔυνατά σημεία: ${$('strengths').value||'-'}\nΣημεία βελτίωσης: ${$('weaknesses').value||'-'}\nΣχόλια: ${$('comments').value||'-'}`;
  await shareText('Αξιολόγηση '+e.name,text)};
 $('shareAllBtn').onclick=async()=>{const q=$('search').value.toLowerCase();const list=evaluations.filter(x=>!q||`${x.employeeName} ${x.period}`.toLowerCase().includes(q)).sort((a,b)=>(b.average||0)-(a.average||0));
  if(!list.length)return alert('Δεν υπάρχουν αξιολογήσεις για κοινοποίηση.');
@@ -122,10 +128,11 @@ function evaluationCanvas(){
   x.font='25px Arial';
   fields.forEach((f,i)=>{const col=i%2,row=Math.floor(i/2),xx=60+col*570,yy=y+row*72;x.fillStyle='#64748b';x.font='20px Arial';x.fillText(f[0],xx,yy);x.fillStyle='#172033';x.font='bold 26px Arial';x.fillText(String(f[1]||'—').slice(0,34),xx,yy+34);x.beginPath();x.moveTo(xx,yy+44);x.lineTo(xx+520,yy+44);x.stroke()});
   y+=235;x.font='900 30px Arial';x.fillText('Παράγοντες απόδοσης',60,y);y+=34;x.font='20px Arial';x.fillStyle='#64748b';x.fillText('1 Ποτέ · 2 Λίγες φορές · 3 Αρκετές φορές · 4 Πολλές φορές · 5 Σχεδόν πάντα',60,y);x.fillStyle='#172033';y+=28;
-  CRITERIA.forEach((c,i)=>{x.font='23px Arial';const lines=wrapLines(x,`${i+1}. ${c}`,880);lines.forEach((line,j)=>x.fillText(line,60,y+j*29));
+  criteria.forEach((c,i)=>{x.font='23px Arial';const lines=wrapLines(x,`${i+1}. ${c}`,880);lines.forEach((line,j)=>x.fillText(line,60,y+j*29));
    for(let n=1;n<=5;n++){const cx=985+(n-1)*48,cy=y-8;x.beginPath();x.arc(cx,cy,19,0,Math.PI*2);if(r.scores[i]===n){x.fillStyle='#4a5d52';x.fill();x.fillStyle='#fff'}else x.stroke();x.font='bold 20px Arial';x.textAlign='center';x.fillText(n,cx,cy+7);x.textAlign='left';x.fillStyle='#172033'}
+   if(r.scores[i]===-1){x.font='bold 20px Arial';x.fillText('Δεν αξιολογείται',985,y-1)}
    y+=Math.max(56,lines.length*29+22)});
-  y+=18;x.font='900 28px Arial';x.fillText(`Σύνολο: ${r.total}/${CRITERIA.length*5}    Μέσος όρος: ${r.average.toFixed(1)}/5    ${r.overall}`,60,y);y+=52;
+  y+=18;x.font='900 28px Arial';x.fillText(`Σύνολο: ${r.total}/${r.max}    Μέσος όρος: ${r.average.toFixed(1)}/5    ${r.overall}`,60,y);y+=52;
   const sections=[['Κύρια επιτεύγματα / δυνατά σημεία',$('strengths').value],['Κύριες αδυναμίες / σημεία βελτίωσης',$('weaknesses').value],['Σχόλια αξιολόγησης',$('comments').value]];
   for(const [title,text] of sections){x.font='900 26px Arial';x.fillText(title,60,y);y+=34;x.font='23px Arial';wrapLines(x,text,1120).slice(0,4).forEach(line=>{x.fillText(line,60,y);y+=30});y+=22}
   x.font='22px Arial';x.fillText(`Υπεύθυνος καταστήματος: ${$('manager').value||'________________'}`,60,1660);
@@ -144,7 +151,7 @@ $('shareAllPdfBtn').onclick=async()=>{const q=$('search').value.toLowerCase();co
 
 $('emailBtn').onclick=async()=>{const e=employees.find(x=>x.docId===$('employee').value),r=calc();if(!e)return alert('Διάλεξε εργαζόμενο.');const canFileShare=!!navigator.canShare?.({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]});const mailWin=canFileShare?null:window.open('about:blank','_blank');
  const subject=`Αξιολόγηση ${e.name}`;
- const body=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΠερίοδος: ${$('period').value||'-'}\nΗμερομηνία: ${$('date').value||'-'}\nΘέση: ${$('position').value||'-'}\nΣύνολο: ${r.total}/${CRITERIA.length*5} · Μέσος όρος: ${r.average.toFixed(1)}/5\nΣυνολική αξιολόγηση: ${r.overall}\n\nΔυνατά σημεία: ${$('strengths').value||'-'}\nΣημεία βελτίωσης: ${$('weaknesses').value||'-'}\nΣχόλια: ${$('comments').value||'-'}`;
+ const body=`Καλησπέρα σας, σας στέλνω την αξιολόγηση για τον/την εργαζόμενο/η ${e.name}.\n\nΠερίοδος: ${$('period').value||'-'}\nΗμερομηνία: ${$('date').value||'-'}\nΘέση: ${$('position').value||'-'}\nΣύνολο: ${r.total}/${r.max} · Μέσος όρος: ${r.average.toFixed(1)}/5\nΣυνολική αξιολόγηση: ${r.overall}\n\nΔυνατά σημεία: ${$('strengths').value||'-'}\nΣημεία βελτίωσης: ${$('weaknesses').value||'-'}\nΣχόλια: ${$('comments').value||'-'}`;
  // Generate PDF first.
  const JsPDF=await loadJsPdf();const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
  pdf.addImage(evaluationCanvas().toDataURL('image/jpeg',.95),'JPEG',0,0,210,297);
