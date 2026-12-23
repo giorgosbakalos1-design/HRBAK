@@ -371,6 +371,17 @@ function generateWeek(){
    let streak=0;for(let d=day-1;d>=0&&assignedDay.has(e.id+':'+d);d--)streak++;for(let d=day+1;d<7&&assignedDay.has(e.id+':'+d);d++)streak++;if(streak>=5)s+=500;else s+=streak*12;
    return s;
  };
+
+ const slotAllowed=(e,day,slot)=>{
+   const starts=[...new Set((e.fixedCells||[]).filter(isShift).map(v=>v.split('-')[0].padStart(5,'0')))];
+   if(!starts.length)return true;
+   const start=String(slot.start).padStart(5,'0');
+   if(starts.includes(start))return true;
+   // weekend opening shifts: Saturday +1:30, Sunday +2:30 from weekday start
+   const offset=day===5?90:day===6?150:0;
+   if(!offset)return false;
+   return starts.some(st=>{const [h,m]=st.split(':').map(Number);const t=h*60+m+offset;return start===String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')});
+ };
  const assign=(e,day,slot)=>{getRow(e,slot.postKey).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
  const slotFilled=(postKey,day,start)=>{const post=postByKey(postKey);if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells[day])).length>=requiredSlots(post,day).length)return true;const req=requiredSlots(post,day).filter(x=>x.start===start).length;const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells[day])&&r.cells[day].split('-')[0].padStart(5,'0')===String(start).padStart(5,'0')).length;return got>=req};
  // Distribute coverage across all days: fill the 1st required position of every post/day,
@@ -388,7 +399,7 @@ function generateWeek(){
        const slots=sortedPosts().map(post=>requiredSlots(post,day)[slotIndex]).filter(Boolean);
        for(const slot of slots){
          if(slotFilled(slot.postKey,day,slot.start))continue;
-         const c=emps.filter(e=>canWork(e,day)&&(phase==='primary'?e.primarySpecialty===slot.postKey:e.specialties?.includes(slot.postKey)))
+         const c=emps.filter(e=>canWork(e,day)&&slotAllowed(e,day,slot)&&(phase==='primary'?e.primarySpecialty===slot.postKey:e.specialties?.includes(slot.postKey)))
            .sort((a,b)=>score(a,day,slot,phase==='primary')-score(b,day,slot,phase==='primary'));
          if(c[0])assign(c[0],day,slot);
        }
@@ -407,7 +418,7 @@ function generateWeek(){
      const fromRow=w.rows.find(r=>String(r.employeeId)===String(mover.id)&&r.postKey!==post.key&&isShift(r.cells[day]));
      if(!fromRow)continue;
      const fromPost=postByKey(fromRow.postKey);if(!fromPost)continue;
-     const replacement=emps.find(e=>e.id!==mover.id&&canWork(e,day)&&e.specialties?.includes(fromPost.key));
+     const replacement=emps.find(e=>e.id!==mover.id&&canWork(e,day)&&slotAllowed(e,day,{start:fromVal.split('-')[0]})&&e.specialties?.includes(fromPost.key));
      if(!replacement)continue;
      const fromVal=fromRow.cells[day];fromRow.cells[day]='';
      assign(replacement,day,{postKey:fromPost.key,start:fromVal.split('-')[0]});
@@ -424,7 +435,7 @@ function generateWeek(){
      if(worked[e.id]>=(e.targetDays??5))break;
      if(!canWork(e,day))continue;
      const posts=(e.specialties||[]).map(postByKey).filter(Boolean).sort((a,b)=>(a.key===e.primarySpecialty?0:1)-(b.key===e.primarySpecialty?0:1));
-     for(const post of posts){const req=requiredSlots(post,day).length,got=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day])).length;if(got>=req)continue;const slot=requiredSlots(post,day).find(x=>!slotFilled(post.key,day,x.start));if(slot){assign(e,day,slot);break}}
+     for(const post of posts){const req=requiredSlots(post,day).length,got=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day])).length;if(got>=req)continue;const slot=requiredSlots(post,day).find(x=>!slotFilled(post.key,day,x.start)&&slotAllowed(e,day,x));if(slot){assign(e,day,slot);break}}
    }
    // mark remaining free days Ρ on primary row
    const primary=e.primarySpecialty||e.specialties?.[0];if(primary){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}
