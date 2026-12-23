@@ -372,6 +372,7 @@ function generateWeek(){
    return s;
  };
  const assign=(e,day,slot)=>{getRow(e,slot.postKey).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
+ const slotFilled=(postKey,day,start)=>{const post=postByKey(postKey);const req=requiredSlots(post,day).filter(x=>x.start===start).length;const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells[day])&&r.cells[day].split('-')[0].padStart(5,'0')===String(start).padStart(5,'0')).length;return got>=req};
  // Distribute coverage across all days: fill the 1st required position of every post/day,
  // then the 2nd, etc., so early/weekend days do not exhaust targets and leave Wed/Thu empty.
  const loadRank=d=>({busy:0,normal:1,light:2}[w.dayLoads?.[d]||'normal']);
@@ -384,7 +385,7 @@ function generateWeek(){
      .filter(x=>x.slot&&x.eligible.length>0&&x.eligible.length<=2&&w.rows.filter(r=>r.postKey===x.post.key&&isShift(r.cells[day])).length<requiredSlots(x.post,day).length)
      .sort((a,b)=>a.eligible.length-b.eligible.length);
    for(const {post,slot,eligible} of scarce){
-     if(w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day])).length>=requiredSlots(post,day).length)continue;
+     if(slotFilled(post.key,day,slot.start))continue;
      const c=eligible.filter(e=>canWork(e,day)).sort((a,b)=>(a.primarySpecialty===post.key?0:1)-(b.primarySpecialty===post.key?0:1)||score(a,day,slot,a.primarySpecialty===post.key)-score(b,day,slot,b.primarySpecialty===post.key));
      if(c[0])assign(c[0],day,slot);
    }
@@ -396,14 +397,12 @@ function generateWeek(){
      const ordered=[...slots].sort((a,b)=>emps.filter(e=>canWork(e,day)&&e.specialties?.includes(a.postKey)).length-emps.filter(e=>canWork(e,day)&&e.specialties?.includes(b.postKey)).length);
      const unfilled=[];
      for(const slot of ordered){
-       const got=w.rows.filter(r=>r.postKey===slot.postKey&&isShift(r.cells[day])).length;
-       if(got>slotIndex)continue; // fixed shift already covers this position; do not overfill
+       if(slotFilled(slot.postKey,day,slot.start))continue;
        const reservePenalty=e=>sortedPosts().some(tp=>tp.key!==slot.postKey&&e.specialties?.includes(tp.key)&&w.rows.filter(r=>r.postKey===tp.key&&isShift(r.cells[day])).length<requiredSlots(tp,day).length&&emps.filter(x=>canWork(x,day)&&x.specialties?.includes(tp.key)).length<=2)?1000:0;const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===slot.postKey).sort((a,b)=>(score(a,day,slot,true)+reservePenalty(a))-(score(b,day,slot,true)+reservePenalty(b)));
        if(c[0])assign(c[0],day,slot);else unfilled.push(slot);
      }
      for(const slot of unfilled){
-       const got=w.rows.filter(r=>r.postKey===slot.postKey&&isShift(r.cells[day])).length;
-       if(got>slotIndex)continue;
+       if(slotFilled(slot.postKey,day,slot.start))continue;
        const c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(slot.postKey)).sort((a,b)=>score(a,day,slot,false)-score(b,day,slot,false));
        if(c[0])assign(c[0],day,slot);
      }
@@ -416,7 +415,7 @@ function generateWeek(){
      if(worked[e.id]>=(e.targetDays??5))break;
      if(!canWork(e,day))continue;
      const posts=(e.specialties||[]).map(postByKey).filter(Boolean).sort((a,b)=>(a.key===e.primarySpecialty?0:1)-(b.key===e.primarySpecialty?0:1));
-     for(const post of posts){const req=requiredSlots(post,day).length,got=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day])).length;if(got>=req)continue;const slot=requiredSlots(post,day)[got]||requiredSlots(post,day)[0];if(slot){assign(e,day,slot);break}}
+     for(const post of posts){const req=requiredSlots(post,day).length,got=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day])).length;if(got>=req)continue;const slot=requiredSlots(post,day).find(x=>!slotFilled(post.key,day,x.start));if(slot){assign(e,day,slot);break}}
    }
    // mark remaining free days Ρ on primary row
    const primary=e.primarySpecialty||e.specialties?.[0];if(primary){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}
