@@ -372,7 +372,7 @@ function generateWeek(){
    return s;
  };
  const assign=(e,day,slot)=>{getRow(e,slot.postKey).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
- const slotFilled=(postKey,day,start)=>{const post=postByKey(postKey);const req=requiredSlots(post,day).filter(x=>x.start===start).length;const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells[day])&&r.cells[day].split('-')[0].padStart(5,'0')===String(start).padStart(5,'0')).length;return got>=req};
+ const slotFilled=(postKey,day,start)=>{const post=postByKey(postKey);if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells[day])).length>=requiredSlots(post,day).length)return true;const req=requiredSlots(post,day).filter(x=>x.start===start).length;const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells[day])&&r.cells[day].split('-')[0].padStart(5,'0')===String(start).padStart(5,'0')).length;return got>=req};
  // Distribute coverage across all days: fill the 1st required position of every post/day,
  // then the 2nd, etc., so early/weekend days do not exhaust targets and leave Wed/Thu empty.
  const loadRank=d=>({busy:0,normal:1,light:2}[w.dayLoads?.[d]||'normal']);
@@ -432,8 +432,8 @@ function generateWeek(){
        for(const r of [...rows].reverse()){
          const e=emps.find(x=>String(x.id)===String(r.employeeId));if(!e)continue;
          const start=r.cells[day].split('-')[0];
-         const target=sortedPosts().find(tp=>tp.key!==post.key&&e.specialties?.includes(tp.key)&&requiredSlots(tp,day).some(sl=>sl.start===start)&&w.rows.filter(x=>x.postKey===tp.key&&isShift(x.cells[day])).length<requiredSlots(tp,day).length);
-         if(target){getRow(e,target.key).cells[day]=r.cells[day];r.cells[day]='';moved=true;break}
+         const target=sortedPosts().find(tp=>tp.key!==post.key&&e.specialties?.includes(tp.key)&&w.rows.filter(x=>x.postKey===tp.key&&isShift(x.cells[day])).length<requiredSlots(tp,day).length&&!w.rows.some(x=>String(x.employeeId)===String(e.id)&&x.postKey===tp.key&&isShift(x.cells[day])));
+         if(target){const slot=requiredSlots(target,day).find(sl=>w.rows.filter(x=>x.postKey===target.key&&isShift(x.cells[day])&&x.cells[day].split('-')[0].padStart(5,'0')===String(sl.start).padStart(5,'0')).length<requiredSlots(target,day).filter(x=>x.start===sl.start).length)||requiredSlots(target,day)[0];getRow(e,target.key).cells[day]=slot?shiftRange(slot.start,e.contractHours||8):r.cells[day];r.cells[day]='';moved=true;break}
        }
        if(!moved)break;
        rows=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day]));
