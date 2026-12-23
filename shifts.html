@@ -291,7 +291,7 @@ function renderSchedule(){
      const total=shiftTotals[r.employeeId]||0,target=e?.targetDays;
      const badge=target==null?`<span class="shiftBadge ok" title="Βάρδιες εβδομάδας">${total}</span>`:`<span class="shiftBadge ${total===target?'ok':total<target?'under':'over'}" title="Βάρδιες εβδομάδας / στόχος">${total}/${target}</span>`;
      html+=`<tr><td class="name ${post.color==='orange'?'orangeSoft':'pinkSoft'}" ${e?.nameColor==='green'?'style="color:var(--green)"':''}>${esc(name)}${r.isCover?' <span class="coverTag">κάλυψη</span>':''}${badge}</td>`;
-     for(let day=0;day<7;day++){const v=r.cells?.[day]||'';html+=`<td class="cell ${isOff(v)?'off':isLeave(v)?'leave':''} ${addDays(currentMonday,day)===today?'today':''}" data-emp="${esc(r.employeeId)}" data-post="${esc(r.postKey)}" data-day="${day}">${esc(v)}</td>`}
+     for(let day=0;day<7;day++){let v=r.cells?.[day]||'';if(isOff(v)&&rows.some(x=>String(x.employeeId)===String(r.employeeId)&&x.postKey!==r.postKey&&isShift(x.cells?.[day])))v='';html+=`<td class="cell ${isOff(v)?'off':isLeave(v)?'leave':''} ${addDays(currentMonday,day)===today?'today':''}" data-emp="${esc(r.employeeId)}" data-post="${esc(r.postKey)}" data-day="${day}">${esc(v)}</td>`}
      html+='</tr>';
    }
  }
