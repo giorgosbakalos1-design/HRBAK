@@ -265,7 +265,7 @@ function coverageWarnings(){
  // Sunday month warning + overfill + long streak
  for(const post of sortedPosts().filter(p=>!isPostAdmin()||allowedPosts.includes(p.key))){
    for(let day=0;day<7;day++){const req=requiredSlots(post,day).length,got=(w.rows||[]).filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).length;
-     if(req&&got>req)out.push({type:'yellow',text:`${DAYS[day]} · ${post.label}: υπερσυμπλήρωση (${got}/${req}).`});}
+     if(req&&got>req)out.push({type:'red',text:`${DAYS[day]} · ${post.label}: ΥΠΕΡΣΥΜΠΛΗΡΩΣΗ (${got}/${req}) — ορισμένα ${req}, μπήκαν ${got}.`});}
  }
  for(const e of state.employees.filter(e=>e.active!==false)){
    const worksSunday=(w.rows||[]).some(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells?.[6]));
