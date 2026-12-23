@@ -253,6 +253,15 @@ function coverageWarnings(){
   }
  }
 
+ // Same employee in 2 posts same day
+ for(let day=0;day<7;day++){
+   const byEmp={};
+   for(const r of (w.rows||[]).filter(r=>isShift(r.cells?.[day]))){(byEmp[r.employeeId]=byEmp[r.employeeId]||[]).push(r)}
+   for(const [empId,list] of Object.entries(byEmp))if(list.length>1){
+     const e=empById(empId);
+     out.push({type:'red',text:`${DAYS[day]} · ${e?.name||list[0].name||empId}: έχει μπει σε ${list.length} πόστα την ίδια μέρα (${list.map(r=>postByKey(r.postKey)?.label||r.postKey).join(', ')}).`});
+   }
+ }
  // Sunday month warning + overfill + long streak
  for(const post of sortedPosts().filter(p=>!isPostAdmin()||allowedPosts.includes(p.key))){
    for(let day=0;day<7;day++){const req=requiredSlots(post,day).length,got=(w.rows||[]).filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).length;
@@ -274,8 +283,8 @@ function renderSchedule(){
  const today=iso(new Date());
  let html=`<tr><th class="name">Εργαζόμενος</th>${DAYS.map((d,i)=>`<th class="${addDays(currentMonday,i)===today?'today':''}">${d}<br>${fmtDate(addDays(currentMonday,i))}</th>`).join('')}</tr>`;
  for(const post of [...posts].sort((a,b)=>(a.sort??0)-(b.sort??0))){
-   html+=`<tr class="postHead"><td class="name ${post.color==='orange'?'orange':'pink'}">${esc(post.headerLabel||post.label||post.key)}</td>${Array(7).fill(`<td class="${post.color==='orange'?'orange':'pink'}"></td>`).join('')}</tr>`;
-   const pr=rows.filter(r=>r.postKey===post.key).sort((a,b)=>String(a.name||empById(a.employeeId)?.name||'').localeCompare(String(b.name||empById(b.employeeId)?.name||''),'el'));
+   html+=`<tr class="postHead"><td class="name ${post.color==='orange'?'orange':'pink'}">${esc(post.headerLabel||post.label||post.key)}</td>${DAYS.map((_,day)=>{const req=requiredSlots(post,day).length,got=rows.filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).length;return `<td class="${post.color==='orange'?'orange':'pink'}" style="font-weight:900">${req}/${got}</td>`}).join('')}</tr>`;
+   const pr=rows.filter(r=>r.postKey===post.key&&(r.cells||[]).some(isShift)).sort((a,b)=>String(a.name||empById(a.employeeId)?.name||'').localeCompare(String(b.name||empById(b.employeeId)?.name||''),'el'));
    if(!pr.length)html+=`<tr><td class="name">—</td>${Array(7).fill('<td></td>').join('')}</tr>`;
    for(const r of pr){
      const e=empById(r.employeeId),name=r.name||e?.name||r.employeeId;
