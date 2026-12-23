@@ -153,6 +153,24 @@ onAuthStateChanged(auth,async u=>{
 });
 
 function listen(name,fn){unsubs.push(onSnapshot(collection(db,name),s=>{fn(s.docs.map(d=>({docId:d.id,...d.data()})));renderAll()},e=>setStatus(`Σφάλμα ${name}: ${e.message}`)))}
+
+let departureTimer=null,hrbakEmployees=[];
+const normNameSync=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+const nameKeySync=n=>normNameSync(n).split(' ').sort().join(' ');
+function syncDepartures(){
+ if(!canEdit()||!state.employees.length||!hrbakEmployees.length)return;
+ clearTimeout(departureTimer);
+ departureTimer=setTimeout(async()=>{
+  for(const e of state.employees){
+   const h=hrbakEmployees.find(x=>(e.hrbakId&&x.docId===e.hrbakId)||nameKeySync(`${x.eponymo||''} ${x.onoma||''}`)===nameKeySync(e.name));
+   if(!h)continue;
+   const shouldActive=h.status!=='inactive';
+   if((e.active!==false)!==shouldActive||(!shouldActive&&e.departureDate!==h.departureDate)){
+     await setDoc(doc(db,'schedule_employees',cleanId(e.id)),{...e,hrbakId:h.docId,active:shouldActive,departureDate:shouldActive?'':(h.departureDate||''),departureReason:shouldActive?'':(h.departureReason||'')}).catch(()=>{});
+   }
+  }
+ },800);
+}
 let directoryTimer=null;
 function syncDirectory(){if(!canEdit())return;clearTimeout(directoryTimer);directoryTimer=setTimeout(()=>{const employees=state.employees.map(({skill,...e})=>e);setDoc(doc(db,'schedule_directory','main'),{employees,posts:state.posts,sections:state.sections,updatedAt:serverTimestamp()}).catch(()=>{})},600)}
 let listenerRole='';
@@ -170,7 +188,8 @@ function startListeners(){
    listen('schedule_weeks',d=>state.weeks=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
    setStatus('Συνδεδεμένος · διαχειριστής πόστου · συγχρονισμός σε πραγματικό χρόνο.');
  }else{
-   listen('schedule_employees',d=>{state.employees=d.sort((a,b)=>(a.sort??0)-(b.sort??0));syncDirectory()});
+   listen('schedule_employees',d=>{state.employees=d.sort((a,b)=>(a.sort??0)-(b.sort??0));syncDirectory();syncDepartures()});
+   unsubs.push(onSnapshot(collection(db,'employees'),snap=>{hrbakEmployees=snap.docs.map(d=>({docId:d.id,...d.data()}));syncDepartures()},()=>{}));
    listen('schedule_posts',d=>{state.posts=d;syncDirectory()});
    listen('schedule_weeks',d=>state.weeks=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
    listen('schedule_published',d=>state.published=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
@@ -520,7 +539,8 @@ $('printBtn').onclick=()=>print();
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 
 function renderPeople(){
- $('peopleList').innerHTML=state.employees.map(e=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><div class="grow"><b>${esc(e.name)}</b> <span class="small">${esc(postByKey(e.primarySpecialty)?.label||'—')} · ειδικότητες: ${esc((e.specialties||[]).map(k=>postByKey(k)?.label||k).join(', '))}</span><br><span class="small">Βαθμολογία ${e.skill||'—'}/5 · ${e.targetDays??5} ημέρες · ${e.contractHours||8} ώρες</span></div><button data-edit-emp="${e.id}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν εργαζόμενοι. Κάνε εισαγωγή backup.</p>';
+ $('peopleList').innerHTML=state.employees.filter(e=>e.active!==false).map(e=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><div class="grow"><b>${esc(e.name)}</b> <span class="small">${esc(postByKey(e.primarySpecialty)?.label||'—')} · ειδικότητες: ${esc((e.specialties||[]).map(k=>postByKey(k)?.label||k).join(', '))}</span><br><span class="small">Βαθμολογία ${e.skill||'—'}/5 · ${e.targetDays??5} ημέρες · ${e.contractHours||8} ώρες</span></div><button data-edit-emp="${e.id}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν εργαζόμενοι. Κάνε εισαγωγή backup.</p>';
+ const inactive=state.employees.filter(e=>e.active===false);if(inactive.length)$('peopleList').innerHTML+=`<h3 style="margin-top:18px">Ανενεργοί / αποχωρήσαντες</h3>`+inactive.map(e=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0;opacity:.75"><div class="grow"><b>${esc(e.name)}</b> <span class="small">αποχώρηση ${esc(e.departureDate||'')}</span></div></div>`).join('');
  document.querySelectorAll('[data-edit-emp]').forEach(b=>b.onclick=()=>openEmployeeEditor(empById(b.dataset.editEmp)));
 }
 $('addEmployee').onclick=()=>openEmployeeEditor(null);
@@ -563,7 +583,7 @@ function openEmployeeEditor(e){
  $('empSave').onclick=async()=>{
    const specs=[...document.querySelectorAll('.empSpec:checked')].map(x=>x.value);const primary=$('empPrimary').value;if(!specs.includes(primary))specs.unshift(primary);
    const fixedCells=DAYS.map((_,i)=>{const r=fixedRow(i),kind=r.querySelector('.fixedKind').value;return kind==='shift'?`${r.querySelector('.fixedStart').value}-${r.querySelector('.fixedEnd').value}`:kind});
-   const data={...e,name:$('empName').value.trim(),primarySpecialty:primary,specialties:specs,skill:+$('empSkill').value,targetDays:+$('empTarget').value,contractHours:+$('empHours').value,fixedCells,active:true};
+   const data={...e,name:$('empName').value.trim(),primarySpecialty:primary,specialties:specs,skill:+$('empSkill').value,targetDays:+$('empTarget').value,contractHours:+$('empHours').value,fixedCells,active:e.active!==false};
    if(!data.name)return alert('Δώσε όνομα.');closeModal();await setDoc(doc(db,'schedule_employees',cleanId(data.id)),data);
  };
  const del=$('empDelete');if(del)del.onclick=async()=>{if(confirm('Διαγραφή εργαζομένου; Το ιστορικό εβδομάδων δεν αλλάζει.')){closeModal();await deleteDoc(doc(db,'schedule_employees',cleanId(e.id)))}};
