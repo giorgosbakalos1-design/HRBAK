@@ -64,7 +64,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
   <div class="tableWrap" id="tableWrap"><table id="scheduleTable"></table></div>
  </section>
 
- <section id="peopleView" class="hidden"><div class="card"><div class="row"><h2 class="grow">Προσωπικό</h2><button id="addEmployee" class="primary">+ Εργαζόμενος</button></div><div id="peopleList"></div></div></section>
+ <section id="peopleView" class="hidden"><div class="card"><div class="row"><h2 class="grow">Προσωπικό</h2><button id="importHrbak" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:800">Από προσλήψεις HRBAK</button><button id="addEmployee" class="primary">+ Εργαζόμενος</button></div><div id="peopleList"></div></div></section>
  <section id="postsView" class="hidden"><div class="card"><div class="row"><h2 class="grow">Πόστα &amp; ωράρια</h2><button id="addPost" class="primary">+ Πόστο</button></div><p class="small">Κάθε πόστο έχει δικό του ωράριο, θέσεις, ελάχιστη κάλυψη και ώρες αιχμής.</p><div id="postsList"></div></div></section>
 
  <section id="settingsView" class="hidden">
@@ -90,7 +90,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
-import {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,getDoc} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,getDoc,getDocs} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 
 const firebaseConfig = {"apiKey": "AIzaSyD08hLXxTry0Vq_IwsRIb5-Chl1_REz9Go", "authDomain": "hrbak-b8476.firebaseapp.com", "projectId": "hrbak-b8476", "storageBucket": "hrbak-b8476.firebasestorage.app", "messagingSenderId": "395175379581", "appId": "1:395175379581:web:01d687b57507e907366714", "measurementId": "G-LFBHEB10VQ"};
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
@@ -524,6 +524,23 @@ function renderPeople(){
  document.querySelectorAll('[data-edit-emp]').forEach(b=>b.onclick=()=>openEmployeeEditor(empById(b.dataset.editEmp)));
 }
 $('addEmployee').onclick=()=>openEmployeeEditor(null);
+const normName=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+$('importHrbak').onclick=async()=>{
+ try{
+  const snap=await getDocs(collection(db,'employees'));
+  const active=snap.docs.map(d=>({docId:d.id,...d.data()})).filter(e=>e.status!=='pending');
+  const existing=new Set(state.employees.flatMap(e=>[e.hrbakId,normName(e.name)].filter(Boolean)));
+  const list=active.map(e=>({...e,fullName:`${e.eponymo||''} ${e.onoma||''}`.trim()})).filter(e=>e.fullName&&!existing.has(e.docId)&&!existing.has(normName(e.fullName)));
+  modal(`<h2>Εγκεκριμένες προσλήψεις HRBAK</h2><p class="small">Εμφανίζονται μόνο οι ολοκληρωμένες/ενεργές προσλήψεις που δεν υπάρχουν ήδη στο πρόγραμμα. Οι εκκρεμείς δεν εμφανίζονται.</p>${list.length?list.map((e,i)=>`<div class="row" style="border-bottom:1px solid var(--line);padding:9px 0"><div class="grow"><b>${esc(e.fullName)}</b><br><span class="small">${esc(e.eidikotita||'')} ${e.orarioergasias?'· '+esc(e.orarioergasias):''} ${e.meresergasias?'· '+esc(e.meresergasias):''}</span></div><button class="primary" data-hrbak="${i}">Προσθήκη στο πρόγραμμα</button></div>`).join(''):'<p>Δεν υπάρχει νέα εγκεκριμένη πρόσληψη για προσθήκη.</p>'}<div class="row" style="margin-top:14px"><button onclick="document.getElementById('modalRoot').innerHTML=''">Κλείσιμο</button></div>`);
+  document.querySelectorAll('[data-hrbak]').forEach(b=>b.onclick=()=>{
+    const e=list[+b.dataset.hrbak];
+    const hours=Number(String(e.orarioergasias||'').match(/(\d+(?:[.,]\d+)?)/)?.[1]?.replace(',','.'))||8;
+    const days=Number(String(e.meresergasias||'').match(/(\d)/)?.[1])||5;
+    openEmployeeEditor({id:'emp-'+Date.now(),hrbakId:e.docId,name:e.fullName.toUpperCase(),specialties:[],primarySpecialty:sortedPosts()[0]?.key,skill:3,targetDays:Math.min(7,days),contractHours:Math.min(12,hours),active:true,sort:state.employees.length,fixedCells:Array(7).fill('')});
+  });
+ }catch(err){alert('Δεν μπόρεσα να διαβάσω τις προσλήψεις HRBAK: '+err.message)}
+};
+
 function openEmployeeEditor(e){
  e=e||{id:'emp-'+Date.now(),name:'',specialties:[],primarySpecialty:sortedPosts()[0]?.key,skill:3,targetDays:5,contractHours:8,active:true,sort:state.employees.length,fixedCells:Array(7).fill('')};
  modal(`<h2>${e.name?'Επεξεργασία':'Νέος'} εργαζόμενος</h2><div class="grid">
