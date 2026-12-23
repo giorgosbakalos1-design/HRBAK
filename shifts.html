@@ -238,7 +238,7 @@ function coverageWarnings(){
    const req=requiredSlots(post,day).length;if(!req)continue;
    const got=(w.rows||[]).filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).length;
    if(got<req){
-     const cafe=/καφέ/i.test(post.label||'')&&day<5;
+     const cafe=/καφέ/i.test(post.label||'')&&day<5&&!out.some(x=>x.text.startsWith(DAYS[day])&&x.text.includes('Μπάκαλο'));
      out.push({type:cafe?'yellow':'red',text:cafe?`${DAYS[day]} · ${post.label}: ${req-got} θέση καλύπτεται από Μπάκαλο χωρίς βάρδια.`:`${DAYS[day]} · ${post.label}: ΚΕΝΟ (${got}/${req})`});
    }
   }
@@ -388,6 +388,18 @@ function generateWeek(){
      if(slotFilled(post.key,day,slot.start))continue;
      const c=eligible.filter(e=>canWork(e,day)).sort((a,b)=>(a.primarySpecialty===post.key?0:1)-(b.primarySpecialty===post.key?0:1)||score(a,day,slot,a.primarySpecialty===post.key)-score(b,day,slot,b.primarySpecialty===post.key));
      if(c[0])assign(c[0],day,slot);
+   }
+ }
+
+ // Posts whose eligible capacity barely covers weekly slots go first, all slots, whole week.
+ const postRatio=post=>{const req=[0,1,2,3,4,5,6].reduce((n,d)=>n+requiredSlots(post,d).length,0);const cap=emps.filter(e=>e.specialties?.includes(post.key)).reduce((n,e)=>n+(e.targetDays??5),0);return cap?req/cap:0};
+ for(const post of sortedPosts().filter(post=>postRatio(post)>=0.7).sort((a,b)=>postRatio(b)-postRatio(a))){
+   for(const day of dayOrder){
+     for(const slot of requiredSlots(post,day)){
+       if(slotFilled(post.key,day,slot.start))continue;
+       const c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(post.key)).sort((a,b)=>(a.primarySpecialty===post.key?0:1)-(b.primarySpecialty===post.key?0:1)||score(a,day,slot,a.primarySpecialty===post.key)-score(b,day,slot,b.primarySpecialty===post.key));
+       if(c[0])assign(c[0],day,slot);
+     }
    }
  }
  const maxSlots=Math.max(0,...dayOrder.map(d=>Math.max(0,...sortedPosts().map(post=>requiredSlots(post,d).length))));
