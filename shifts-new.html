@@ -528,10 +528,10 @@ const normName=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').
 $('importHrbak').onclick=async()=>{
  try{
   const snap=await getDocs(collection(db,'employees'));
-  const active=snap.docs.map(d=>({docId:d.id,...d.data()})).filter(e=>e.status!=='pending');
+  const active=snap.docs.map(d=>({docId:d.id,...d.data()})).filter(e=>e.status!=='pending'&&!e.isTrial&&String(e.eidikotita||'').trim()!=='Εκκρεμεί'&&String(e.misthos||'').trim()!=='Εκκρεμεί');
   const existing=new Set(state.employees.flatMap(e=>[e.hrbakId,normName(e.name)].filter(Boolean)));
   const list=active.map(e=>({...e,fullName:`${e.eponymo||''} ${e.onoma||''}`.trim()})).filter(e=>e.fullName&&!existing.has(e.docId)&&!existing.has(normName(e.fullName)));
-  modal(`<h2>Εγκεκριμένες προσλήψεις HRBAK</h2><p class="small">Εμφανίζονται μόνο οι ολοκληρωμένες/ενεργές προσλήψεις που δεν υπάρχουν ήδη στο πρόγραμμα. Οι εκκρεμείς δεν εμφανίζονται.</p>${list.length?list.map((e,i)=>`<div class="row" style="border-bottom:1px solid var(--line);padding:9px 0"><div class="grow"><b>${esc(e.fullName)}</b><br><span class="small">${esc(e.eidikotita||'')} ${e.orarioergasias?'· '+esc(e.orarioergasias):''} ${e.meresergasias?'· '+esc(e.meresergasias):''}</span></div><button class="primary" data-hrbak="${i}">Προσθήκη στο πρόγραμμα</button></div>`).join(''):'<p>Δεν υπάρχει νέα εγκεκριμένη πρόσληψη για προσθήκη.</p>'}<div class="row" style="margin-top:14px"><button onclick="document.getElementById('modalRoot').innerHTML=''">Κλείσιμο</button></div>`);
+  modal(`<h2>Εγκεκριμένες προσλήψεις HRBAK</h2><p class="small">Εμφανίζονται μόνο οι ολοκληρωμένες προσλήψεις που δεν υπάρχουν ήδη στο πρόγραμμα. Οι εκκρεμείς και όσοι κάνουν δοκιμαστικό δεν εμφανίζονται.</p>${list.length?list.map((e,i)=>`<div class="row" style="border-bottom:1px solid var(--line);padding:9px 0"><div class="grow"><b>${esc(e.fullName)}</b><br><span class="small">${esc(e.eidikotita||'')} ${e.orarioergasias?'· '+esc(e.orarioergasias):''} ${e.meresergasias?'· '+esc(e.meresergasias):''}</span></div><button class="primary" data-hrbak="${i}">Προσθήκη στο πρόγραμμα</button></div>`).join(''):'<p>Δεν υπάρχει νέα εγκεκριμένη πρόσληψη για προσθήκη.</p>'}<div class="row" style="margin-top:14px"><button onclick="document.getElementById('modalRoot').innerHTML=''">Κλείσιμο</button></div>`);
   document.querySelectorAll('[data-hrbak]').forEach(b=>b.onclick=()=>{
     const e=list[+b.dataset.hrbak];
     const hours=Number(String(e.orarioergasias||'').match(/(\d+(?:[.,]\d+)?)/)?.[1]?.replace(',','.'))||8;
