@@ -378,45 +378,20 @@ function generateWeek(){
  const loadRank=d=>({busy:0,normal:1,light:2}[w.dayLoads?.[d]||'normal']);
  const dayOrder=[5,6,4,2,3,0,1].sort((a,b)=>loadRank(a)-loadRank(b));
 
- // First reserve scarce-cover posts for the whole week (e.g. Ζυμωτή: Μαλισιόβας + Victoria),
- // otherwise Victoria fills Προετοιμασία Wed-Sun, reaches 5 days, and Mon/Tue Ζυμωτή stays empty.
- for(const day of [0,1,2,3,4,5,6]){
-   const scarce=sortedPosts().map(post=>({post,slot:requiredSlots(post,day)[0],eligible:emps.filter(e=>canWork(e,day)&&e.specialties?.includes(post.key))}))
-     .filter(x=>x.slot&&x.eligible.length>0&&x.eligible.length<=2&&w.rows.filter(r=>r.postKey===x.post.key&&isShift(r.cells[day])).length<requiredSlots(x.post,day).length)
-     .sort((a,b)=>a.eligible.length-b.eligible.length);
-   for(const {post,slot,eligible} of scarce){
-     if(slotFilled(post.key,day,slot.start))continue;
-     const c=eligible.filter(e=>canWork(e,day)).sort((a,b)=>(a.primarySpecialty===post.key?0:1)-(b.primarySpecialty===post.key?0:1)||score(a,day,slot,a.primarySpecialty===post.key)-score(b,day,slot,b.primarySpecialty===post.key));
-     if(c[0])assign(c[0],day,slot);
-   }
- }
-
- // Posts whose eligible capacity barely covers weekly slots go first, all slots, whole week.
- const postRatio=post=>{const req=[0,1,2,3,4,5,6].reduce((n,d)=>n+requiredSlots(post,d).length,0);const cap=emps.filter(e=>e.specialties?.includes(post.key)).reduce((n,e)=>n+(e.targetDays??5),0);return cap?req/cap:0};
- for(const post of sortedPosts().filter(post=>postRatio(post)>=0.7).sort((a,b)=>postRatio(b)-postRatio(a))){
-   for(const day of dayOrder){
-     for(const slot of requiredSlots(post,day)){
-       if(slotFilled(post.key,day,slot.start))continue;
-       const c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(post.key)).sort((a,b)=>(a.primarySpecialty===post.key?0:1)-(b.primarySpecialty===post.key?0:1)||score(a,day,slot,a.primarySpecialty===post.key)-score(b,day,slot,b.primarySpecialty===post.key));
-       if(c[0])assign(c[0],day,slot);
-     }
-   }
- }
+ // Giorgos rule: first fill ALL defined shifts with primary-specialty staff.
+ // Then fill whatever remains with cover-specialty staff, until every post/position is covered.
+ // If staff are insufficient, the remaining gaps stay and warnings show.
  const maxSlots=Math.max(0,...dayOrder.map(d=>Math.max(0,...sortedPosts().map(post=>requiredSlots(post,d).length))));
- for(let slotIndex=0;slotIndex<maxSlots;slotIndex++){
-   for(const day of dayOrder){
-     const slots=sortedPosts().map(post=>requiredSlots(post,day)[slotIndex]).filter(Boolean);
-     const ordered=[...slots].sort((a,b)=>emps.filter(e=>canWork(e,day)&&e.specialties?.includes(a.postKey)).length-emps.filter(e=>canWork(e,day)&&e.specialties?.includes(b.postKey)).length);
-     const unfilled=[];
-     for(const slot of ordered){
-       if(slotFilled(slot.postKey,day,slot.start))continue;
-       const reservePenalty=e=>sortedPosts().some(tp=>tp.key!==slot.postKey&&e.specialties?.includes(tp.key)&&w.rows.filter(r=>r.postKey===tp.key&&isShift(r.cells[day])).length<requiredSlots(tp,day).length&&emps.filter(x=>canWork(x,day)&&x.specialties?.includes(tp.key)).length<=2)?1000:0;const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===slot.postKey).sort((a,b)=>(score(a,day,slot,true)+reservePenalty(a))-(score(b,day,slot,true)+reservePenalty(b)));
-       if(c[0])assign(c[0],day,slot);else unfilled.push(slot);
-     }
-     for(const slot of unfilled){
-       if(slotFilled(slot.postKey,day,slot.start))continue;
-       const c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(slot.postKey)).sort((a,b)=>score(a,day,slot,false)-score(b,day,slot,false));
-       if(c[0])assign(c[0],day,slot);
+ for(const phase of ['primary','cover']){
+   for(let slotIndex=0;slotIndex<maxSlots;slotIndex++){
+     for(const day of dayOrder){
+       const slots=sortedPosts().map(post=>requiredSlots(post,day)[slotIndex]).filter(Boolean);
+       for(const slot of slots){
+         if(slotFilled(slot.postKey,day,slot.start))continue;
+         const c=emps.filter(e=>canWork(e,day)&&(phase==='primary'?e.primarySpecialty===slot.postKey:e.specialties?.includes(slot.postKey)))
+           .sort((a,b)=>score(a,day,slot,phase==='primary')-score(b,day,slot,phase==='primary'));
+         if(c[0])assign(c[0],day,slot);
+       }
      }
    }
  }
