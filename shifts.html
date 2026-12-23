@@ -395,6 +395,28 @@ function generateWeek(){
      }
    }
  }
+
+ // Repair swaps: e.g. Victoria is used in Προετοιμασία (primary) while Ζυμωτή gap remains,
+ // and Mahtab can cover Προετοιμασία that day -> move Victoria to Ζυμωτή, Mahtab to Προετοιμασία.
+ for(let pass=0;pass<3;pass++){
+  let changed=false;
+  for(const day of dayOrder)for(const post of sortedPosts())for(const slot of requiredSlots(post,day)){
+   if(slotFilled(post.key,day,slot.start))continue;
+   const movers=emps.filter(e=>e.specialties?.includes(post.key)&&worked[e.id]>0&&!isOff(fixedValue(e,day,w))&&!isLeave(fixedValue(e,day,w)));
+   for(const mover of movers){
+     const fromRow=w.rows.find(r=>String(r.employeeId)===String(mover.id)&&r.postKey!==post.key&&isShift(r.cells[day]));
+     if(!fromRow)continue;
+     const fromPost=postByKey(fromRow.postKey);if(!fromPost)continue;
+     const replacement=emps.find(e=>e.id!==mover.id&&canWork(e,day)&&e.specialties?.includes(fromPost.key));
+     if(!replacement)continue;
+     const fromVal=fromRow.cells[day];fromRow.cells[day]='';
+     assign(replacement,day,{postKey:fromPost.key,start:fromVal.split('-')[0]});
+     getRow(mover,post.key).cells[day]=shiftRange(slot.start,mover.contractHours||8);
+     changed=true;break;
+   }
+  }
+  if(!changed)break;
+ }
  // target days in primary post after required coverage attempted everywhere
  for(const e of emps){
    const days=[5,6,4,0,1,2,3].sort((a,b)=>({busy:0,normal:1,light:2}[w.dayLoads?.[a]||'normal']-{busy:0,normal:1,light:2}[w.dayLoads?.[b]||'normal']));
