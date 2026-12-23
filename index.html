@@ -274,6 +274,15 @@ registerServiceWorkerAndNotifications();
 </div>
 <div id="storeEmployeesList" class="overflow-x-auto"></div>
 </div>
+<div class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-xl opacity-90">
+<div class="p-6 border-b border-slate-700 flex justify-between items-center">
+<div class="flex items-center gap-3">
+<h4 class="font-semibold text-slate-300">🚪 Ανενεργοί / Αποχωρήσαντες</h4>
+<span id="inactiveCountBadge" class="hidden bg-slate-500 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+</div>
+</div>
+<div id="inactiveEmployeesList" class="overflow-x-auto"></div>
+</div>
 </div>
 <div id="formView" class="hidden space-y-6">
 <div class="flex justify-between items-center gap-3 flex-wrap no-print">
@@ -1338,8 +1347,9 @@ const countBadge = document.getElementById('pendingCountBadge');
 const storeEmps = employeesDB.filter(emp => emp.store === currentUser);
 const pendingEmps = storeEmps.filter(emp => emp.status === 'pending');
 const isIncompleteHire = emp => Boolean(emp.isTrial) || String(emp.eidikotita||'').trim()==='Εκκρεμεί' || String(emp.misthos||'').trim()==='Εκκρεμεί';
-const trialEmps = storeEmps.filter(emp => emp.status !== 'pending' && isIncompleteHire(emp));
-const activeEmps = storeEmps.filter(emp => emp.status !== 'pending' && !isIncompleteHire(emp));
+const inactiveEmps = storeEmps.filter(emp => emp.status === 'inactive');
+const trialEmps = storeEmps.filter(emp => emp.status !== 'pending' && emp.status !== 'inactive' && isIncompleteHire(emp));
+const activeEmps = storeEmps.filter(emp => emp.status !== 'pending' && emp.status !== 'inactive' && !isIncompleteHire(emp));
 await syncAppIconBadge(pendingEmps.length);
 if (pendingEmps.length > 0) {
 alertBanner.classList.remove('hidden');
@@ -1403,13 +1413,16 @@ const trialTag = emp.isTrial ? `<span class="ml-2 bg-amber-500/20 text-amber-300
 const missing = getMissingFilesForEmployee(emp);
 const missingTag = missing.length > 0 ? `<span class="ml-2 bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] px-2 py-0.5 rounded-full font-semibold" title="Λείπουν: ${missing.join(', ')}">⚠️ Λείπουν ${missing.length} αρχεία</span>` : '';
 table += `<tr class="border-b border-slate-700/55 hover:bg-slate-700/20">
-<td class="p-4 font-medium">${emp.onoma || ''} ${emp.eponymo || ''}${trialTag}${missingTag}</td>
+<td class="p-4 font-medium">${emp.onoma || ''} ${emp.eponymo || ''}${trialTag}${missingTag}${emp.status==='inactive'&&emp.departureDate?`<br><span class="text-xs text-slate-400">Αποχώρηση: ${emp.departureDate}${emp.departureReason?' · '+emp.departureReason:''}</span>`:''}</td>
 <td class="p-4 text-slate-300">${emp.eidikotita || '-'}</td>
 <td class="p-4 text-slate-300">${emp.misthos || '-'} €</td>
 <td class="p-4 text-slate-300">${emp.tilefono || '-'}</td>
 <td class="p-4 text-right space-x-2">
 <button onclick="viewCard('${emp.id}')" class="bg-[#4a5d52]/20 text-emerald-400 hover:bg-[#4a5d52]/30 px-3 py-1.5 rounded-lg text-xs font-medium">Καρτέλα</button>
 <button onclick="editActiveEmployee('${emp.id}')" class="bg-sky-600/20 text-sky-300 hover:bg-sky-600/30 px-3 py-1.5 rounded-lg text-xs font-medium">Επεξεργασία</button>
+${emp.status==='inactive'
+? `<button onclick="restoreEmployee('${emp.id}')" class="bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg text-xs font-semibold">Επαναφορά</button>`
+: `<button onclick="departEmployee('${emp.id}')" class="bg-orange-600/20 text-orange-300 hover:bg-orange-600/30 px-3 py-1.5 rounded-lg text-xs font-semibold">Αποχώρηση</button>`}
 <button onclick="deleteEmp('${emp.id}')" class="bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 px-3 py-1.5 rounded-lg text-xs font-medium">Διαγραφή</button>
 </td></tr>`;
 });
@@ -1417,6 +1430,10 @@ return table + `</table>`;
 };
 if (trialContainer) trialContainer.innerHTML = employeeTable(trialEmps, 'Δεν υπάρχουν εκκρεμείς προσλήψεις / δοκιμαστικά.');
 activeContainer.innerHTML = employeeTable(activeEmps, 'Δεν υπάρχουν ολοκληρωμένες προσλήψεις για αυτό το κατάστημα.');
+const inactiveContainer = document.getElementById('inactiveEmployeesList');
+const inactiveBadge = document.getElementById('inactiveCountBadge');
+if (inactiveBadge) { inactiveBadge.innerText = inactiveEmps.length; inactiveBadge.classList.toggle('hidden', inactiveEmps.length===0); }
+if (inactiveContainer) inactiveContainer.innerHTML = employeeTable(inactiveEmps, 'Δεν υπάρχουν ανενεργοί / αποχωρήσαντες.');
 }
 async function renderSuperAdminList(fetchFresh = true) {
 if (fetchFresh) await loadDataFromCloud();
@@ -1638,6 +1655,26 @@ document.body.appendChild(link);
 link.click();
 document.body.removeChild(link);
 URL.revokeObjectURL(url);
+}
+async function departEmployee(id) {
+const emp = employeesDB.find(e => e.id === id);
+const name = emp ? `${emp.onoma || ''} ${emp.eponymo || ''}`.trim() : '';
+const today = new Date().toISOString().slice(0,10);
+const date = prompt(`Ημερομηνία αποχώρησης για ${name}:`, today);
+if (!date) return;
+const reason = prompt('Λόγος αποχώρησης (προαιρετικό):', '') || '';
+if (!confirm(`Να μεταφερθεί ο/η ${name} στους ανενεργούς / αποχωρήσαντες;`)) return;
+await window.setDoc(window.doc(window.db, "employees", id), { status: 'inactive', departureDate: date, departureReason: reason }, { merge: true });
+if (emp) { emp.status = 'inactive'; emp.departureDate = date; emp.departureReason = reason; }
+renderStoreEmployees(false);
+}
+async function restoreEmployee(id) {
+const emp = employeesDB.find(e => e.id === id);
+const name = emp ? `${emp.onoma || ''} ${emp.eponymo || ''}`.trim() : '';
+if (!confirm(`Να επανέλθει ο/η ${name} στους ενεργούς;`)) return;
+await window.setDoc(window.doc(window.db, "employees", id), { status: 'active', departureDate: '', departureReason: '' }, { merge: true });
+if (emp) { emp.status = 'active'; emp.departureDate = ''; emp.departureReason = ''; }
+renderStoreEmployees(false);
 }
 async function deleteEmp(id) {
 if (confirm('Είστε σίγουρος για τη διαγραφή του εργαζομένου;')) {
