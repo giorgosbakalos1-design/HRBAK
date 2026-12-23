@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HRBAK · Πρόγραμμα εβδομάδας</title><meta name="theme-color" content="#3b4d43">
+<script>if(!new URLSearchParams(location.search).has('v'))location.replace(location.pathname+'?v='+Date.now())</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:radial-gradient(circle at top left,#526b5d,#3b4d43 45%,#2f3f36);color:#172033;min-height:100vh}
+header{background:rgba(15,23,42,.9);color:#fff;padding:14px 16px;border-bottom:1px solid rgba(16,185,129,.4)}h1{margin:0;font-size:22px}.sub{color:#a7f3d0;font-size:13px;margin-top:3px}
+main{padding:0;max-width:none;margin:0}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:rgba(255,255,255,.97);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 16px 36px rgba(0,0,0,.18)}
+button,select{font:inherit;border:1px solid #b6c2d2;background:#fff;border-radius:10px;padding:9px 12px}button{cursor:pointer;font-weight:700}.primary{background:#4a5d52;color:#fff;border-color:#4a5d52}.grow{flex:1}.small{font-size:12px;color:#64748b}
+.tableWrap{overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;border-radius:16px;box-shadow:0 18px 42px rgba(0,0,0,.2);height:calc(100vh - 42px);max-height:none;border-radius:0}
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:calc(980px * var(--zoom,1));font-size:calc(13px * var(--zoom,1))}
+th,td{border-right:1px solid #d7dee8;border-bottom:1px solid #d7dee8;padding:calc(6px * var(--zoom,1));text-align:center;white-space:nowrap}th{position:sticky;top:0;z-index:3;background:#e8eef5}
+td.name,th.name{position:sticky;left:0;z-index:2;text-align:left;font-weight:700;background:#fff;width:calc(190px * var(--zoom,1));min-width:calc(190px * var(--zoom,1));max-width:calc(190px * var(--zoom,1));overflow:hidden;text-overflow:ellipsis;box-shadow:6px 0 10px rgba(15,23,42,.08)}th.name{z-index:4;background:#e8eef5}
+td.cell,th:not(.name){width:calc(112px * var(--zoom,1));min-width:calc(112px * var(--zoom,1));max-width:calc(112px * var(--zoom,1))}
+tr.postHead td{font-weight:900;text-align:left;letter-spacing:.03em}.pink{background:linear-gradient(90deg,#e9d5f5,#f3e8ff)!important}.orange{background:linear-gradient(90deg,#f8cbad,#ffedd5)!important}.pinkSoft{background:#faf5ff}.orangeSoft{background:#fff7ed}
+.off{color:#475569;font-weight:800}.leave{color:#7c3aed;font-weight:800}.today{box-shadow:inset 0 0 0 2px #f59e0b;background:#fffbeb}.badge{display:inline-block;float:right;background:#dcfce7;color:#166534;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:900}.cover{font-size:10px;color:#64748b;font-weight:500}
+.empty{background:#fff;border-radius:16px;padding:24px;text-align:center}
+@media print{header,.bar{display:none}body{background:#fff}main{padding:0}.tableWrap{overflow:visible;max-height:none;box-shadow:none;border-radius:0}table{min-width:0;width:100%;font-size:8.5px;table-layout:fixed}th,td{padding:1.8px 2.5px}td.name,th.name{position:static;width:17%;min-width:0;max-width:none;box-shadow:none}td.cell,th:not(.name){width:auto;min-width:0;max-width:none}th{position:static}.today{box-shadow:none;background:#fff}}
+@page{size:A4 landscape;margin:6mm}
+</style></head><body>
+<main>
+<div id="status" style="background:#3b4d43;color:#fff;font-weight:800;padding:10px 12px;font-size:15px">Πρόγραμμα εβδομάδας</div>
+<div class="tableWrap"><table id="table"></table></div>
+</main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+import {getFirestore,collection,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+const firebaseConfig={"apiKey":"AIzaSyD08hLXxTry0Vq_IwsRIb5-Chl1_REz9Go","authDomain":"hrbak-b8476.firebaseapp.com","projectId":"hrbak-b8476","storageBucket":"hrbak-b8476.firebasestorage.app","messagingSenderId":"395175379581","appId":"1:395175379581:web:01d687b57507e907366714","measurementId":"G-LFBHEB10VQ"};
+const db=getFirestore(initializeApp(firebaseConfig));
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DAYS=['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο','Κυριακή'];
+let weeks={},featured='',current='',zoom=1;
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(Date.UTC(a,b-1,c))},iso=d=>d.toISOString().slice(0,10),add=(s,n)=>{const d=parse(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)},fmt=s=>{const d=parse(s);return `${d.getUTCDate()}/${d.getUTCMonth()+1}/${d.getUTCFullYear()}`},label=s=>`${fmt(s)} – ${fmt(add(s,6))}`;
+const isShift=v=>/\d{1,2}:\d{2}/.test(v||''),isOff=v=>['Ρ','P','OUT'].includes(String(v||'').trim().toUpperCase()),isLeave=v=>String(v||'').trim().toUpperCase()==='Κ/Α';
+function render(){
+ const keys=Object.keys(weeks).sort();
+ if(!keys.length){$('status').textContent='Δεν έχει δημοσιευτεί ακόμη πρόγραμμα.';$('table').innerHTML='';return}
+ const now=new Date(),monday=iso(new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7))));if(!keys.includes(current)){current=keys.includes(monday)?monday:(keys.includes(featured)?featured:keys[keys.length-1])}
+ const data=weeks[current],posts=[...(data.posts||[])].sort((a,b)=>(a.sort||0)-(b.sort||0)),rows=data.rows||[],totals={};
+ for(const r of rows)totals[r.employeeId]=(totals[r.employeeId]||0)+(r.cells||[]).filter(isShift).length;
+ const today=iso(new Date());
+ let html=`<tr><th class="name">Εργαζόμενος</th>${DAYS.map((d,i)=>`<th class="${add(current,i)===today?'today':''}">${d}<br>${fmt(add(current,i))}</th>`).join('')}</tr>`;
+ for(const post of posts){
+  html+=`<tr class="postHead"><td class="name ${post.color==='orange'?'orange':'pink'}">${esc(post.headerLabel||post.label)}</td>${Array(7).fill(`<td class="${post.color==='orange'?'orange':'pink'}"></td>`).join('')}</tr>`;
+  const pr=rows.filter(r=>r.postKey===post.key).sort((a,b)=>String(a.name).localeCompare(String(b.name),'el'));
+  if(!pr.length)html+=`<tr><td class="name">—</td>${Array(7).fill('<td></td>').join('')}</tr>`;
+  for(const r of pr){
+   html+=`<tr><td class="name ${post.color==='orange'?'orangeSoft':'pinkSoft'}">${esc(r.name)}${r.isCover?' <span class="cover">κάλυψη</span>':''}<span class="badge">${totals[r.employeeId]||0}</span></td>`;
+   for(let i=0;i<7;i++){const v=r.cells?.[i]||'';html+=`<td class="cell ${isOff(v)?'off':isLeave(v)?'leave':''} ${add(current,i)===today?'today':''}">${esc(v)}</td>`}
+   html+='</tr>';
+  }
+ }
+ $('table').innerHTML=html;$('status').textContent='Πρόγραμμα '+label(current);
+}
+onSnapshot(collection(db,'schedule_published'),s=>{const docs=s.docs.map(d=>({id:d.id,...d.data()}));featured=docs.find(d=>d.id==='_featured')?.monday||'';weeks=Object.fromEntries(docs.filter(d=>d.id!=='_featured'&&d.rows).map(d=>[d.monday||d.id,d]));render()},e=>{$('status').textContent='Το δημόσιο πρόγραμμα δεν είναι ακόμη διαθέσιμο.'});
+</script></body></html>
