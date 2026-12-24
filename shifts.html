@@ -415,13 +415,27 @@ function generateWeek(){
   let changed=false;
   for(const day of dayOrder)for(const post of sortedPosts())for(const slot of requiredSlots(post,day)){
    if(slotFilled(post.key,day,slot.start))continue;
-   const movers=emps.filter(e=>e.specialties?.includes(post.key)&&worked[e.id]>0&&!isOff(fixedValue(e,day,w))&&!isLeave(fixedValue(e,day,w)));
+   const movers=emps.filter(e=>e.specialties?.includes(post.key)&&slotAllowed(e,day,slot)&&worked[e.id]>0&&!isOff(fixedValue(e,day,w))&&!isLeave(fixedValue(e,day,w)));
    for(const mover of movers){
      const fromRow=w.rows.find(r=>String(r.employeeId)===String(mover.id)&&r.postKey!==post.key&&isShift(r.cells[day]));
      if(!fromRow)continue;
      const fromPost=postByKey(fromRow.postKey);if(!fromPost)continue;
      const fromVal=fromRow.cells[day];
-     const replacement=emps.find(e=>e.id!==mover.id&&canWork(e,day)&&slotAllowed(e,day,{postKey:fromPost.key,start:fromVal.split('-')[0]})&&e.specialties?.includes(fromPost.key));
+     let replacement=emps.find(e=>e.id!==mover.id&&canWork(e,day)&&slotAllowed(e,day,{postKey:fromPost.key,start:fromVal.split('-')[0]})&&e.specialties?.includes(fromPost.key));
+     if(!replacement){
+       // two-step chain: replacement is busy elsewhere today, a third person backfills them
+       outer: for(const cand of emps.filter(e=>e.id!==mover.id&&e.specialties?.includes(fromPost.key)&&slotAllowed(e,day,{postKey:fromPost.key,start:fromVal.split('-')[0]})&&!isOff(fixedValue(e,day,w))&&!isLeave(fixedValue(e,day,w)))){
+         const candRow=w.rows.find(r=>String(r.employeeId)===String(cand.id)&&r.postKey!==fromPost.key&&isShift(r.cells[day]));
+         if(!candRow)continue;
+         const candPost=postByKey(candRow.postKey);if(!candPost)continue;
+         const candVal=candRow.cells[day];
+         const backfill=emps.find(e=>e.id!==mover.id&&e.id!==cand.id&&canWork(e,day)&&slotAllowed(e,day,{postKey:candPost.key,start:candVal.split('-')[0]})&&e.specialties?.includes(candPost.key));
+         if(!backfill)continue;
+         candRow.cells[day]='';
+         assign(backfill,day,{postKey:candPost.key,start:candVal.split('-')[0]});
+         replacement=cand;break outer;
+       }
+     }
      if(!replacement)continue;
      fromRow.cells[day]='';
      assign(replacement,day,{postKey:fromPost.key,start:fromVal.split('-')[0]});
