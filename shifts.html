@@ -373,6 +373,7 @@ function generateWeek(){
  };
 
  const slotAllowed=(e,day,slot)=>{
+   if(e.fixedStart){const st=String(e.fixedStart).padStart(5,'0'),start=String(slot.start).padStart(5,'0');if(start===st)return true;const offset=day===5?90:day===6?150:0;if(!offset)return false;const [h,m]=st.split(':').map(Number);const t=h*60+m+offset;return start===String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
    if(slot.postKey&&slot.postKey===e.primarySpecialty)return true;
    const starts=[...new Set((e.fixedCells||[]).filter(isShift).map(v=>v.split('-')[0].padStart(5,'0')))];
    if(!starts.length)return true;
@@ -599,6 +600,7 @@ function openEmployeeEditor(e){
  <div class="field"><label>Βαθμολογία 1–5 (μόνο admin/editor)</label><input id="empSkill" type="number" min="1" max="5" value="${e.skill||3}"></div>
  <div class="field"><label>Ημέρες / εβδομάδα</label><input id="empTarget" type="number" min="0" max="7" value="${e.targetDays??5}"></div>
  <div class="field"><label>Ώρες σύμβασης</label><input id="empHours" type="number" min="1" max="12" step="0.5" value="${e.contractHours||8}"></div>
+ <div class="field"><label>Σταθερή ώρα έναρξης (κενό = ελεύθερη)</label><input id="empFixedStart" type="time" value="${e.fixedStart||''}"></div>
  </div>
  <h3>Σταθερό μοτίβο εβδομάδας</h3><p class="small">Βάλε ξεχωριστά κάθε ημέρα. Αν θέλεις 7:00–15:00 Δευτέρα έως Παρασκευή, πάτα το κουμπί αντιγραφής.</p>
  <div class="row"><button type="button" id="copyMondayWeekdays">Αντιγραφή Δευτέρας σε Τρίτη–Παρασκευή</button><button type="button" id="weekendOff">Σαββατοκύριακο Ρ</button><button type="button" id="clearFixed">Καθαρισμός μοτίβου</button></div>
@@ -613,7 +615,7 @@ function openEmployeeEditor(e){
  $('empSave').onclick=async()=>{
    const specs=[...document.querySelectorAll('.empSpec:checked')].map(x=>x.value);const primary=$('empPrimary').value;if(!specs.includes(primary))specs.unshift(primary);
    const fixedCells=DAYS.map((_,i)=>{const r=fixedRow(i),kind=r.querySelector('.fixedKind').value;return kind==='shift'?`${r.querySelector('.fixedStart').value}-${r.querySelector('.fixedEnd').value}`:kind});
-   const data={...e,name:$('empName').value.trim(),primarySpecialty:primary,specialties:specs,skill:+$('empSkill').value,targetDays:+$('empTarget').value,contractHours:+$('empHours').value,fixedCells,active:e.active!==false};
+   const data={...e,name:$('empName').value.trim(),primarySpecialty:primary,specialties:specs,skill:+$('empSkill').value,targetDays:+$('empTarget').value,contractHours:+$('empHours').value,fixedStart:$('empFixedStart').value||'',fixedCells,active:e.active!==false};
    if(!data.name)return alert('Δώσε όνομα.');closeModal();await setDoc(doc(db,'schedule_employees',cleanId(data.id)),data);
  };
  const del=$('empDelete');if(del)del.onclick=async()=>{if(confirm('Διαγραφή εργαζομένου; Το ιστορικό εβδομάδων δεν αλλάζει.')){closeModal();await deleteDoc(doc(db,'schedule_employees',cleanId(e.id)))}};
