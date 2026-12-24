@@ -373,6 +373,7 @@ function generateWeek(){
  };
 
  const slotAllowed=(e,day,slot)=>{
+   if(slot.postKey&&slot.postKey===e.primarySpecialty)return true;
    const starts=[...new Set((e.fixedCells||[]).filter(isShift).map(v=>v.split('-')[0].padStart(5,'0')))];
    if(!starts.length)return true;
    const start=String(slot.start).padStart(5,'0');
