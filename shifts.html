@@ -300,7 +300,7 @@ function renderSchedule(){
  const warns=coverageWarnings();
  $('warnings').innerHTML=warns.length?warns.map(w=>`<div class="warn ${w.type}">${esc(w.text)}</div>`).join(''):(role==='viewer'?'':'<div class="warn green">Όλα τα πόστα καλυμμένα για την εβδομάδα.</div>');
 }
-async function saveWeek(w){w.monday=currentMonday;w.updatedAt=serverTimestamp();state.weeks[currentMonday]=w;await setDoc(doc(db,'schedule_weeks',currentMonday),w);renderAll()}
+async function saveWeek(w){w.monday=currentMonday;const clean=JSON.parse(JSON.stringify(w));clean.updatedAt=serverTimestamp();state.weeks[currentMonday]=w;renderAll();try{await setDoc(doc(db,'schedule_weeks',currentMonday),clean)}catch(err){alert('Η εβδομάδα δημιουργήθηκε αλλά δεν αποθηκεύτηκε: '+err.message)}}
 
 function modal(html){$('modalRoot').innerHTML=`<div class="modalBack"><div class="modal">${html}</div></div>`;$('modalRoot').firstElementChild.onclick=e=>{if(e.target===e.currentTarget)closeModal()}}
 function closeModal(){$('modalRoot').innerHTML=''}
