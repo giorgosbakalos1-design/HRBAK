@@ -315,7 +315,7 @@ function openCellEditor(empId,postKey,day){
  <div class="field"><label>Έναρξη</label><input id="cellStart" type="time" value="${(val.match(/(\d{1,2}:\d{2})/)||[])[1]||'9:00'}"></div>
  <div class="field"><label>Λήξη</label><input id="cellEnd" type="time" value="${(val.match(/-(\d{1,2}:\d{2})/)||[])[1]||'17:00'}"></div></div>
  <div id="cellPresets" class="row" style="flex-wrap:wrap;gap:6px;margin:10px 0"></div><p class="small">Εξαίρεση ημέρας: <select id="cellException"><option value="">καμία</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option></select></p>
- <div class="row"><button id="cellSave" class="primary">Αποθήκευση</button><button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
+ <div class="row"><button id="cellLock" type="button">🔒 Κλείδωμα ημέρας</button></div><div class="row"><button id="cellSave" class="primary">Αποθήκευση</button><button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
 
  const renderPresets=()=>{
    const post=postByKey($('cellPost').value);
@@ -329,19 +329,22 @@ function openCellEditor(empId,postKey,day){
    });
  };
  $('cellPost').onchange=renderPresets;renderPresets();
+ let locked=String(w.exceptions?.[`${empId}:${day}`]||'').startsWith('LOCK:');
+ const paintLock=()=>{$('cellLock').textContent=locked?'🔓 Ξεκλείδωμα ημέρας':'🔒 Κλείδωμα ημέρας';$('cellLock').classList.toggle('primary',locked)};
+ $('cellLock').onclick=()=>{locked=!locked;paintLock()};paintLock();
  $('cellKind').value=isShift(val)?'shift':val;
  $('cellSave').onclick=async()=>{
    const newPost=$('cellPost').value,kind=$('cellKind').value;if(!canEditPost(newPost))return alert('Δεν έχεις δικαίωμα σε αυτό το πόστο.');
    const newVal=kind==='shift'?`${$('cellStart').value}-${$('cellEnd').value}`:kind;
    if(newPost!==postKey){row.cells[day]='';let nr=w.rows.find(r=>String(r.employeeId)===String(empId)&&r.postKey===newPost);if(!nr){nr={employeeId:e.id,name:e.name,postKey:newPost,isCover:newPost!==e.primarySpecialty,cells:Array(7).fill('')};w.rows.push(nr)}nr.cells[day]=newVal}
    else row.cells[day]=newVal;
-   w.exceptions=w.exceptions||{};const ex=$('cellException').value;const key=`${empId}:${day}`;if(ex)w.exceptions[key]=ex;else delete w.exceptions[key];
+   w.exceptions=w.exceptions||{};const ex=$('cellException').value;const key=`${empId}:${day}`;if(locked)w.exceptions[key]='LOCK:'+newPost+':'+newVal;else if(ex)w.exceptions[key]=ex;else delete w.exceptions[key];
    closeModal();await saveWeek(w);
  };
 }
 
 function fixedValue(e,day,w){
- const ex=w.exceptions?.[`${e.id}:${day}`];if(ex)return ex;
+ const ex=w.exceptions?.[`${e.id}:${day}`];if(ex)return String(ex).startsWith('LOCK:')?String(ex).split(':').slice(2).join(':'):ex;
  const f=e.fixedCells||e.fixedPattern;if(Array.isArray(f)&&f[day])return f[day];
  return '';
 }
@@ -360,7 +363,7 @@ function generateWeek(){
  const worked=Object.fromEntries(emps.map(e=>[e.id,0])), assignedDay=new Set(), rowMap=new Map();
  const getRow=(e,postKey)=>{const k=e.id+'|'+postKey;if(!rowMap.has(k)){const r={employeeId:e.id,name:e.name,postKey,isCover:postKey!==e.primarySpecialty,cells:Array(7).fill('')};rowMap.set(k,r);w.rows.push(r)}return rowMap.get(k)};
  // exceptions / fixed off-leave markers on primary rows
- for(const e of emps)for(let day=0;day<7;day++){const v=fixedValue(e,day,w);const primary=e.primarySpecialty||e.specialties?.[0]||sortedPosts()[0]?.key;if(v&&!isShift(v))getRow(e,primary).cells[day]=v;else if(isShift(v)){getRow(e,primary).cells[day]=v;assignedDay.add(e.id+':'+day);worked[e.id]++}}
+ for(const e of emps)for(let day=0;day<7;day++){const v=fixedValue(e,day,w);const ex=String(w.exceptions?.[e.id+':'+day]||'');const lockPost=ex.startsWith('LOCK:')?ex.split(':')[1]:null;const primary=lockPost||e.primarySpecialty||e.specialties?.[0]||sortedPosts()[0]?.key;if(v&&!isShift(v))getRow(e,primary).cells[day]=v;else if(isShift(v)){getRow(e,primary).cells[day]=v;assignedDay.add(e.id+':'+day);worked[e.id]++}}
  const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&(worked[e.id]<(e.targetDays??5))};
  const score=(e,day,slot,primary)=>{
    let s=primary?0:100;
