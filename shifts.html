@@ -525,8 +525,8 @@ function generateWeek(){
        for(const midPost of sortedPosts().filter(mp=>holder.specialties?.includes(mp.key))){
         const midRow=w.rows.find(r=>r.postKey===midPost.key&&String(r.employeeId)!==String(holder.id)&&String(r.employeeId)!==String(e.id)&&isShift(r.cells[day]));if(!midRow)continue;
         const mid=emps.find(x=>String(x.id)===String(midRow.employeeId));if(!mid)continue;
-        const gp2=sortedPosts().find(gp=>mid.specialties?.includes(gp.key)&&requiredSlots(gp,day).some(sl=>!slotFilled(gp.key,day,sl.start)&&slotAllowed(mid,day,sl)));if(!gp2)continue;
-        const gapSlot2=requiredSlots(gp2,day).find(sl=>!slotFilled(gp2.key,day,sl.start)&&slotAllowed(mid,day,sl));
+        const gp2=sortedPosts().find(gp=>mid.specialties?.includes(gp.key)&&requiredSlots(gp,day).some(sl=>!slotFilled(gp.key,day,sl.start)&&(slotAllowed(mid,day,sl)||!mid.fixedStart)));if(!gp2)continue;
+        const gapSlot2=requiredSlots(gp2,day).find(sl=>!slotFilled(gp2.key,day,sl.start)&&(slotAllowed(mid,day,sl)||!mid.fixedStart));
         const midStart=midRow.cells[day].split('-')[0];const start0=holderRow.cells[day].split('-')[0];
         midRow.cells[day]='';assignedDay.delete(mid.id+':'+day);worked[mid.id]--;
         holderRow.cells[day]='';assignedDay.delete(holder.id+':'+day);worked[holder.id]--;
