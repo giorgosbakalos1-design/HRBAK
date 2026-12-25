@@ -113,6 +113,7 @@ const DEFAULT_RULES=[
  {id:'rating',text:'Κάλυψη πριν από βαθμολογία, ήπια ειδοποίηση για αδύναμη σύνθεση.',on:true},
  {id:'fillAll',text:'Συμπληρώνονται όλες οι βάρδιες των εργαζομένων και δεν αφήνουν κενά σε καμία μέρα ή βάρδια.',on:true},
  {id:'openForUnder',text:'Όταν εργαζόμενος είναι κάτω από τις βάρδιές του, η δημιουργία ψάχνει αλυσίδα ανάμεσα σε πόστα για να του ανοίξει θέση.',on:true},
+ {id:'rest11',text:'Τουλάχιστον 11 ώρες απόσταση ανάμεσα σε δύο βάρδιες.',on:true},
  {id:'streakWarn',text:'Πάνω από 5 συνεχόμενες ημέρες και Κυριακές μήνα: μόνο ειδοποίηση.',on:true},
 ];
 const ruleOn=id=>{const r=(state.rules||DEFAULT_RULES).find(x=>x.id===id);return !r||r.on!==false};
@@ -394,6 +395,7 @@ function generateWeek(){
    s+=(worked[e.id]/(e.targetDays||5))*40;
    if(w.dayLoads?.[day]==='busy')s-=(e.skill||3)*3;
    if(w.dayLoads?.[day]==='light')s+=(e.skill||3);
+   if(ruleOn('rest11')&&day>0){const prev=w.rows.find(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[day-1]));if(prev){const end=timeMin(prev.cells[day-1].split('-')[1]);const start=timeMin(slot.start);if(end!=null&&start!=null&&(24*60-end+start)<660)s+=500}}
    // avoid days off clustering in the same post: prefer days where post peers are not already off
    const peers=ruleOn('peerOff')?emps.filter(x=>x.id!==e.id&&x.primarySpecialty===slot.postKey):[];const peersUnused=emps.filter(x=>x.id!==e.id&&x.primarySpecialty===slot.postKey);
    for(const peer of peers){const pv=fixedValue(peer,day,w);if(isOff(pv)||isLeave(pv))s+=90;else if(worked[peer.id]>=(peer.targetDays??5)&&!assignedDay.has(peer.id+':'+day))s+=60}
