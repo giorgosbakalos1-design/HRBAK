@@ -490,6 +490,24 @@ function generateWeek(){
   }
   if(!changed)break;
  }
+ // Day-off swap: employee off on gap day trades a worked day with someone under target
+ for(const day of dayOrder)for(const post of sortedPosts())for(const slot of requiredSlots(post,day)){
+  if(slotFilled(post.key,day,slot.start))continue;
+  let done=false;
+  for(const e of emps.filter(x=>x.specialties?.includes(post.key)&&slotAllowed(x,day,slot)&&!assignedDay.has(x.id+':'+day)&&!isOff(fixedValue(x,day,w))&&!isLeave(fixedValue(x,day,w)))){
+   for(let d2=0;d2<7&&!done;d2++){
+    if(d2===day||!assignedDay.has(e.id+':'+d2))continue;
+    const eRow=w.rows.find(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[d2]));if(!eRow)continue;
+    const eVal=eRow.cells[d2];
+    const sub=emps.find(x=>x.id!==e.id&&worked[x.id]<(x.targetDays??5)&&!assignedDay.has(x.id+':'+d2)&&x.specialties?.includes(eRow.postKey)&&slotAllowed(x,d2,{postKey:eRow.postKey,start:eVal.split('-')[0]})&&!isOff(fixedValue(x,d2,w))&&!isLeave(fixedValue(x,d2,w)));
+    if(!sub)continue;
+    eRow.cells[d2]='';assignedDay.delete(e.id+':'+d2);worked[e.id]--;
+    assign(sub,d2,{postKey:eRow.postKey,start:eVal.split('-')[0]});
+    assign(e,day,slot);done=true;
+   }
+   if(done)break;
+  }
+ }
  // Rebalance duplicate shifts: move excess from an overfilled post to an underfilled post
  // with the same start time when the employee has that specialty (e.g. Ταμείο 1 -> Ταμείο 2).
  for(let day=0;day<7;day++){
