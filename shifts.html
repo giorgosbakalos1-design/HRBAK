@@ -76,10 +76,10 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
    <button id="seedPosts">Δημιουργία βασικών πόστων</button></div>
    <div id="importMsg" class="small"></div>
   </div>
-  <div class="card"><h2>Κανόνες δημιουργίας</h2><ol>
-   <li>Εξαιρέσεις και σταθερά μοτίβα.</li><li>Κανένα πόστο κενό.</li><li>Όχι υπερκάλυψη όσο άλλο πόστο είναι κενό.</li>
-   <li>Δεύτερη ειδικότητα μόνο αν το κύριο πόστο μένει καλυμμένο.</li><li>Στόχοι ημερών κυρίως στο κύριο πόστο.</li>
-   <li>Φόρτος ημέρας και δύναμη στις ώρες αιχμής· η κάλυψη προηγείται της βαθμολογίας.</li></ol>
+  <div class="card"><h2>Κανόνες δημιουργίας</h2>
+   <p class="small">Τσέκαρε ποιοι κανόνες ισχύουν, άλλαξε σειρά με τα βέλη, διέγραψε ή πρόσθεσε δικό σου. Η σειρά είναι η προτεραιότητα.</p>
+   <div id="rulesList"></div>
+   <div class="row" style="margin-top:10px"><input id="newRule" placeholder="Νέος κανόνας..." style="flex:1;min-width:220px;padding:10px;border:1px solid var(--line);border-radius:10px"><button id="addRule">+ Προσθήκη κανόνα</button></div>
   </div>
  </section>
 
@@ -100,7 +100,27 @@ const DEFAULT_POSTS=[
  ['artopoieio','Αρτοποιείο','ΑΡΤΟΠΟΙΕΙΟ','pink'],['proetoimasia','Προετοιμασία','ΠΡΟΕΤΟΙΜΑΣΙΑ','pink'],['sandwich','Σάντουιτς','ΣΑΝΤΟΥΙΤΣ','pink'],['zymoti','Ζυμωτή','ΖΥΜΩΤΗ','pink'],
  ['tameio1','Ταμείο 1','ΤΑΜΕΙΟ 1','orange'],['tameio2','Ταμείο 2','ΤΑΜΕΙΟ 2','orange'],['kafe1','Καφέ 1','ΚΑΦΕ 1','orange'],['kafe2','Καφέ 2','ΚΑΦΕ 2','orange']];
 let user=null, role='pending', allowedPosts=[], unsubs=[], zoom=1;
-let state={employees:[],posts:[],sections:[],weeks:{},published:{},users:[]};
+let state={employees:[],posts:[],sections:[],weeks:{},published:{},users:[],rules:null};
+const DEFAULT_RULES=[
+ {id:'exact',text:'Ακριβώς όσοι ορίζονται ανά πόστο και ημέρα, με ειδοποίηση αν δεν γίνεται.',on:true},
+ {id:'primaryFirst',text:'Πρώτα κύρια ειδικότητα, μετά κάλυψη από δεύτερες ειδικότητες.',on:true},
+ {id:'chains',text:'Αλυσίδες ανταλλαγών έως 4 βήματα για να κλείνουν κενά.',on:true},
+ {id:'cardHours',text:'Σταθερή ώρα καρτέλας δεσμευτική.',on:true},
+ {id:'fixedPrio',text:'Σταθερή ώρα παίρνει πρώτη τη θέση εκείνης της ώρας.',on:true},
+ {id:'peerOff',text:'Ρεπό να μην πέφτουν ίδια ημέρα στο ίδιο πόστο.',on:true},
+ {id:'tiebreak',text:'Διαφορετική προτίμηση ημερών ανά εργαζόμενο.',on:true},
+ {id:'rating',text:'Κάλυψη πριν από βαθμολογία, ήπια ειδοποίηση για αδύναμη σύνθεση.',on:true},
+ {id:'streakWarn',text:'Πάνω από 5 συνεχόμενες ημέρες και Κυριακές μήνα: μόνο ειδοποίηση.',on:true},
+];
+const ruleOn=id=>{const r=(state.rules||DEFAULT_RULES).find(x=>x.id===id);return !r||r.on!==false};
+async function saveRules(){state.rules=state.rules||structuredClone(DEFAULT_RULES);await setDoc(doc(db,'schedule_settings','main'),{rules:state.rules,updatedAt:serverTimestamp()},{merge:true});renderRules()}
+document.addEventListener('click',e=>{if(e.target.id==='addRule'){const t=document.getElementById('newRule').value.trim();if(!t)return;state.rules=structuredClone(state.rules||DEFAULT_RULES);state.rules.push({id:'custom'+Date.now(),text:t,on:true});document.getElementById('newRule').value='';saveRules()}});
+function renderRules(){const el=document.getElementById('rulesList');if(!el)return;const rules=state.rules||DEFAULT_RULES;el.innerHTML=rules.map((r,i)=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0;align-items:center"><b>${i+1}.</b><label style="flex:1"><input type="checkbox" data-rule-on="${i}" ${r.on!==false?'checked':''}> ${esc(r.text)}</label><button data-rule-up="${i}">↑</button><button data-rule-down="${i}">↓</button><button data-rule-del="${i}" class="danger">✕</button></div>`).join('');
+ el.querySelectorAll('[data-rule-on]').forEach(c=>c.onchange=()=>{state.rules=structuredClone(rules);state.rules[+c.dataset.ruleOn].on=c.checked;saveRules()});
+ el.querySelectorAll('[data-rule-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ruleUp;if(!i)return;state.rules=structuredClone(rules);[state.rules[i-1],state.rules[i]]=[state.rules[i],state.rules[i-1]];saveRules()});
+ el.querySelectorAll('[data-rule-down]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ruleDown;if(i>=rules.length-1)return;state.rules=structuredClone(rules);[state.rules[i+1],state.rules[i]]=[state.rules[i],state.rules[i+1]];saveRules()});
+ el.querySelectorAll('[data-rule-del]').forEach(b=>b.onclick=()=>{if(!confirm('Διαγραφή κανόνα;'))return;state.rules=structuredClone(rules);state.rules.splice(+b.dataset.ruleDel,1);saveRules()});
+}
 let currentMonday=mondayOf(new Date());
 
 function iso(d){return d.toISOString().slice(0,10)}
@@ -184,7 +204,7 @@ function startListeners(){
    listen('schedule_published',docs=>{state.published=Object.fromEntries(docs.map(d=>[d.monday||d.docId,d]))});
    setStatus('Συνδεδεμένος · μόνο δημοσιευμένο πρόγραμμα.');
  }else if(isPostAdmin()){
-   unsubs.push(onSnapshot(doc(db,'schedule_directory','main'),s=>{state.employees=(s.data()?.employees||[]).sort((a,b)=>(a.sort??0)-(b.sort??0));state.posts=s.data()?.posts||[];state.sections=s.data()?.sections||[];renderAll()},e=>setStatus('Σφάλμα directory: '+e.message)));
+   unsubs.push(onSnapshot(doc(db,'schedule_directory','main'),s=>{state.employees=(s.data()?.employees||[]).sort((a,b)=>(a.sort??0)-(b.sort??0));state.posts=s.data()?.posts||[];state.sections=s.data()?.sections||[];state.rules=s.data()?.rules||null;renderRules();renderAll()},e=>setStatus('Σφάλμα directory: '+e.message)));
    listen('schedule_weeks',d=>state.weeks=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
    setStatus('Συνδεδεμένος · διαχειριστής πόστου · συγχρονισμός σε πραγματικό χρόνο.');
  }else{
@@ -367,15 +387,15 @@ function generateWeek(){
  const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&(worked[e.id]<(e.targetDays??5))};
  const score=(e,day,slot,primary)=>{
    let s=primary?0:100;
-   if(e.fixedStart&&String(slot.start).padStart(5,'0')===String(e.fixedStart).padStart(5,'0'))s-=120;
+   if(ruleOn('fixedPrio')&&e.fixedStart&&String(slot.start).padStart(5,'0')===String(e.fixedStart).padStart(5,'0'))s-=120;
    s+=(worked[e.id]/(e.targetDays||5))*40;
    if(w.dayLoads?.[day]==='busy')s-=(e.skill||3)*3;
    if(w.dayLoads?.[day]==='light')s+=(e.skill||3);
    // avoid days off clustering in the same post: prefer days where post peers are not already off
-   const peers=emps.filter(x=>x.id!==e.id&&x.primarySpecialty===slot.postKey);
+   const peers=ruleOn('peerOff')?emps.filter(x=>x.id!==e.id&&x.primarySpecialty===slot.postKey):[];const peersUnused=emps.filter(x=>x.id!==e.id&&x.primarySpecialty===slot.postKey);
    for(const peer of peers){const pv=fixedValue(peer,day,w);if(isOff(pv)||isLeave(pv))s+=90;else if(worked[peer.id]>=(peer.targetDays??5)&&!assignedDay.has(peer.id+':'+day))s+=60}
    // per-employee day tiebreak so identical employees do not take identical days off
-   let hash=0;for(const c of String(e.id))hash=(hash*31+c.charCodeAt(0))%997;s+=((hash+day*37)%7)*4;
+   let hash=0;if(ruleOn('tiebreak')){for(const c of String(e.id))hash=(hash*31+c.charCodeAt(0))%997;s+=((hash+day*37)%7)*4;}
    return s;
  };
 
