@@ -108,6 +108,7 @@ const DEFAULT_RULES=[
  {id:'cardHours',text:'Σταθερή ώρα καρτέλας δεσμευτική.',on:true},
  {id:'fixedPrio',text:'Σταθερή ώρα παίρνει πρώτη τη θέση εκείνης της ώρας.',on:true},
  {id:'peerOff',text:'Ρεπό να μην πέφτουν ίδια ημέρα στο ίδιο πόστο.',on:true},
+ {id:'outNoOff',text:'Όταν ο εργαζόμενος έχει στην καρτέλα του "out", δεν παίρνει ρεπό (Ρ)',on:true},
  {id:'tiebreak',text:'Διαφορετική προτίμηση ημερών ανά εργαζόμενο.',on:true},
  {id:'rating',text:'Κάλυψη πριν από βαθμολογία, ήπια ειδοποίηση για αδύναμη σύνθεση.',on:true},
  {id:'streakWarn',text:'Πάνω από 5 συνεχόμενες ημέρες και Κυριακές μήνα: μόνο ειδοποίηση.',on:true},
@@ -477,7 +478,7 @@ function generateWeek(){
      for(const post of posts){const req=requiredSlots(post,day).length,got=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[day])).length;if(got>=req)continue;const slot=requiredSlots(post,day).find(x=>!slotFilled(post.key,day,x.start)&&slotAllowed(e,day,x));if(slot){assign(e,day,slot);break}}
    }
    // mark remaining free days Ρ on primary row
-   const primary=e.primarySpecialty||e.specialties?.[0];if(primary){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}
+   const primary=e.primarySpecialty||e.specialties?.[0];const hasOut=[0,1,2,3,4,5,6].some(d=>fixedValue(e,d,w)==='OUT');if(primary&&!hasOut){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}
  }
 
  // Rebalance duplicate shifts: move excess from an overfilled post to an underfilled post
