@@ -737,7 +737,7 @@ $('viberPublic').href='viber://forward?text='+encodeURIComponent(PUBLIC_TEXT);
 $('copyPublic').onclick=async()=>{try{await navigator.clipboard.writeText(PUBLIC_URL);$('publicMsg').textContent='Το δημόσιο link αντιγράφηκε.'}catch{$('publicLink').select();document.execCommand('copy');$('publicMsg').textContent='Το δημόσιο link αντιγράφηκε.'}};
 $('sharePublic').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'HRBAK Πρόγραμμα',text:'Το εβδομαδιαίο πρόγραμμα:',url:PUBLIC_URL})}catch{}}else $('copyPublic').click()};
 $('shareInvite').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'HRBAK Εβδομαδιαίο Πρόγραμμα',text:'Συνδέσου με Google στο πρόγραμμα.',url:INVITE_URL})}catch{}}else $('copyInvite').click()};
-function renderAll(){if(role==='pending')return;renderSchedule();if(canEdit()){renderPeople();renderPosts();renderUsers()}}
+function renderAll(){renderRules();if(role==='pending')return;renderSchedule();if(canEdit()){renderPeople();renderPosts();renderUsers()}}
 
 function normalizeBackup(raw){
  const root=raw.data||raw.state||raw.backup||raw;
