@@ -104,7 +104,7 @@ let state={employees:[],posts:[],sections:[],weeks:{},published:{},users:[],rule
 const DEFAULT_RULES=[
  {id:'exact',text:'Ακριβώς όσοι ορίζονται ανά πόστο και ημέρα, με ειδοποίηση αν δεν γίνεται.',on:true},
  {id:'primaryFirst',text:'Πρώτα κύρια ειδικότητα, μετά κάλυψη από δεύτερες ειδικότητες.',on:true},
- {id:'chains',text:'Αλυσίδες ανταλλαγών έως 4 βήματα για να κλείνουν κενά.',on:true},
+ {id:'chains',text:'Αλυσίδες ανταλλαγών έως 6 βήματα για να κλείνουν κενά.',on:true},
  {id:'cardHours',text:'Σταθερή ώρα καρτέλας δεσμευτική.',on:true},
  {id:'fixedPrio',text:'Σταθερή ώρα παίρνει πρώτη τη θέση εκείνης της ώρας.',on:true},
  {id:'peerOff',text:'Ρεπό να μην πέφτουν ίδια ημέρα στο ίδιο πόστο.',on:true},
@@ -446,7 +446,7 @@ function generateWeek(){
  const tryFill=(day,postKey,start,visited,depth)=>{
    const direct=emps.find(e=>!visited.has(e.id)&&canWork(e,day)&&e.specialties?.includes(postKey)&&slotAllowed(e,day,{postKey,start}));
    if(direct){assign(direct,day,{postKey,start});return true}
-   if(depth>=4)return false;
+   if(depth>=6)return false;
    for(const mover of emps.filter(e=>!visited.has(e.id)&&e.specialties?.includes(postKey)&&slotAllowed(e,day,{postKey,start})&&!isOff(fixedValue(e,day,w))&&!isLeave(fixedValue(e,day,w)))){
      const fromRow=w.rows.find(r=>String(r.employeeId)===String(mover.id)&&isShift(r.cells[day]));
      if(!fromRow||fromRow.postKey===postKey)continue;
