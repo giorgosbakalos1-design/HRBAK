@@ -510,6 +510,26 @@ function generateWeek(){
    if(done)break;
   }
  }
+ // Displacement: under-target employee takes a filled slot, holder moves to a gap
+ for(let pass=0;pass<4;pass++){let changed=false;
+  for(const e of emps.filter(x=>worked[x.id]<(x.targetDays??5))){
+   for(let day=0;day<7&&worked[e.id]<(e.targetDays??5);day++){
+    if(!canWork(e,day))continue;
+    for(const post of sortedPosts().filter(pp=>e.specialties?.includes(pp.key))){
+     const holderRow=w.rows.find(r=>r.postKey===post.key&&String(r.employeeId)!==String(e.id)&&isShift(r.cells[day]));
+     if(!holderRow)continue;
+     const holder=emps.find(x=>String(x.id)===String(holderRow.employeeId));if(!holder)continue;
+     const gapPost=sortedPosts().find(gp=>holder.specialties?.includes(gp.key)&&requiredSlots(gp,day).some(sl=>!slotFilled(gp.key,day,sl.start)&&slotAllowed(holder,day,sl)));
+     if(!gapPost)continue;
+     const gapSlot=requiredSlots(gapPost,day).find(sl=>!slotFilled(gapPost.key,day,sl.start)&&slotAllowed(holder,day,sl));
+     const start=holderRow.cells[day].split('-')[0];
+     holderRow.cells[day]='';assignedDay.delete(holder.id+':'+day);worked[holder.id]--;
+     assign(holder,day,gapSlot);assign(e,day,{postKey:post.key,start});changed=true;break;
+    }
+   }
+  }
+  if(!changed)break;
+ }
  // final Ρ marking after all repairs
  for(const e of emps){const primary=e.primarySpecialty||e.specialties?.[0];const hasOut=[0,1,2,3,4,5,6].some(d=>fixedValue(e,d,w)==='OUT');if(primary&&!hasOut){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}}
  // Rebalance duplicate shifts: move excess from an overfilled post to an underfilled post
