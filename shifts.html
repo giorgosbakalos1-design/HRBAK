@@ -367,6 +367,7 @@ function generateWeek(){
  const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&(worked[e.id]<(e.targetDays??5))};
  const score=(e,day,slot,primary)=>{
    let s=primary?0:100;
+   if(e.fixedStart&&String(slot.start).padStart(5,'0')===String(e.fixedStart).padStart(5,'0'))s-=120;
    s+=(worked[e.id]/(e.targetDays||5))*40;
    if(w.dayLoads?.[day]==='busy')s-=(e.skill||3)*3;
    if(w.dayLoads?.[day]==='light')s+=(e.skill||3);
