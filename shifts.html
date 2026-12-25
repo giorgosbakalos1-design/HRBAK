@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v25.12-23:25</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v25.12-23:30</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -546,6 +546,14 @@ function generateWeek(){
    }
   }
   if(!changed)break;
+ }
+ // Rest repair: swap a late shift that breaks 11h rest with a colleague free that day
+ for(const e of emps)for(let day=0;day<6;day++){
+  const row=w.rows.find(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[day]));const next=w.rows.find(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[day+1]));
+  if(!row||!next)continue;const end=timeMin(row.cells[day].split('-')[1]),nstart=timeMin(next.cells[day+1].split('-')[0]);
+  if(end==null||nstart==null||(24*60-end+nstart)>=660)continue;
+  const sub=emps.find(x=>x.id!==e.id&&!assignedDay.has(x.id+':'+day)&&x.specialties?.includes(row.postKey)&&!isOff(fixedValue(x,day,w))&&!isLeave(fixedValue(x,day,w)));
+  if(!sub)continue;const val=row.cells[day];row.cells[day]='';assignedDay.delete(e.id+':'+day);worked[e.id]--;assign(sub,day,{postKey:row.postKey,start:val.split('-')[0]});
  }
  // final Ρ marking after all repairs
  for(const e of emps){const primary=e.primarySpecialty||e.specialties?.[0];const hasOut=[0,1,2,3,4,5,6].some(d=>fixedValue(e,d,w)==='OUT');if(primary&&!hasOut){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}}
