@@ -370,6 +370,9 @@ function generateWeek(){
    s+=(worked[e.id]/(e.targetDays||5))*40;
    if(w.dayLoads?.[day]==='busy')s-=(e.skill||3)*3;
    if(w.dayLoads?.[day]==='light')s+=(e.skill||3);
+   // avoid days off clustering in the same post: prefer days where post peers are not already off
+   const peers=emps.filter(x=>x.id!==e.id&&x.primarySpecialty===slot.postKey);
+   for(const peer of peers){const pv=fixedValue(peer,day,w);if(isOff(pv)||isLeave(pv))s+=90;else if(worked[peer.id]>=(peer.targetDays??5)&&!assignedDay.has(peer.id+':'+day))s+=60}
    return s;
  };
 
