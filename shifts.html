@@ -112,6 +112,7 @@ const DEFAULT_RULES=[
  {id:'tiebreak',text:'Διαφορετική προτίμηση ημερών ανά εργαζόμενο.',on:true},
  {id:'rating',text:'Κάλυψη πριν από βαθμολογία, ήπια ειδοποίηση για αδύναμη σύνθεση.',on:true},
  {id:'fillAll',text:'Συμπληρώνονται όλες οι βάρδιες των εργαζομένων και δεν αφήνουν κενά σε καμία μέρα ή βάρδια.',on:true},
+ {id:'openForUnder',text:'Όταν εργαζόμενος είναι κάτω από τις βάρδιές του, η δημιουργία ψάχνει αλυσίδα ανάμεσα σε πόστα για να του ανοίξει θέση.',on:true},
  {id:'streakWarn',text:'Πάνω από 5 συνεχόμενες ημέρες και Κυριακές μήνα: μόνο ειδοποίηση.',on:true},
 ];
 const ruleOn=id=>{const r=(state.rules||DEFAULT_RULES).find(x=>x.id===id);return !r||r.on!==false};
@@ -445,7 +446,7 @@ function generateWeek(){
  const snapshot=()=>({cells:w.rows.map(r=>r.cells[0]!==undefined?[...r.cells]:[]),worked:{...worked},assigned:new Set(assignedDay),rows:w.rows.length});
  const restore=(snap,day)=>{w.rows.length=snap.rows;w.rows.forEach((r,i)=>{r.cells=[...snap.cells[i]]});Object.assign(worked,snap.worked);assignedDay.clear();snap.assigned.forEach(x=>assignedDay.add(x))};
  const tryFill=(day,postKey,start,visited,depth)=>{
-   const direct=emps.find(e=>!visited.has(e.id)&&canWork(e,day)&&e.specialties?.includes(postKey)&&slotAllowed(e,day,{postKey,start}));
+   const direct=emps.find(e=>!visited.has(e.id)&&canWork(e,day)&&e.specialties?.includes(postKey)&&(slotAllowed(e,day,{postKey,start})||(ruleOn('openForUnder')&&(e.targetDays??5)-worked[e.id]>=2&&!e.fixedStart)));
    if(direct){assign(direct,day,{postKey,start});return true}
    if(depth>=6)return false;
    for(const mover of emps.filter(e=>!visited.has(e.id)&&e.specialties?.includes(postKey)&&slotAllowed(e,day,{postKey,start})&&!isOff(fixedValue(e,day,w))&&!isLeave(fixedValue(e,day,w)))){
