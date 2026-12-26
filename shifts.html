@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-20:45</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-20:50</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -587,6 +587,40 @@ function generateWeek(){
  }
  // Direct under-target gap fill
  for(const e of emps.filter(x=>worked[x.id]<(x.targetDays??5)))for(let day=0;day<7&&worked[e.id]<(e.targetDays??5);day++){if(!canWork(e,day))continue;for(const post of sortedPosts().filter(pp=>e.specialties?.includes(pp.key))){const slot=requiredSlots(post,day).find(sl=>!slotFilled(post.key,day,sl.start));if(slot){assign(e,day,slot);break}}}
+ // Displacement: under-target employee takes a filled slot, holder moves to a gap
+ for(let pass=0;pass<4;pass++){let changed=false;
+  for(const e of emps.filter(x=>worked[x.id]<(x.targetDays??5))){
+   for(let day=0;day<7&&worked[e.id]<(e.targetDays??5);day++){
+    if(!canWork(e,day))continue;
+    for(const post of sortedPosts().filter(pp=>e.specialties?.includes(pp.key))){
+     const holderRow=w.rows.find(r=>r.postKey===post.key&&String(r.employeeId)!==String(e.id)&&isShift(r.cells[day])&&slotAllowed(e,day,{postKey:post.key,start:r.cells[day].split('-')[0]}));
+     if(!holderRow)continue;
+     const holder=emps.find(x=>String(x.id)===String(holderRow.employeeId));if(!holder)continue;
+     let gapPost=sortedPosts().find(gp=>holder.specialties?.includes(gp.key)&&requiredSlots(gp,day).some(sl=>!slotFilled(gp.key,day,sl.start)&&slotAllowed(holder,day,sl)));
+     if(!gapPost){
+       // two-step: holder takes another filled slot, that holder moves to a gap
+       for(const midPost of sortedPosts().filter(mp=>holder.specialties?.includes(mp.key))){
+        const midRow=w.rows.find(r=>r.postKey===midPost.key&&String(r.employeeId)!==String(holder.id)&&String(r.employeeId)!==String(e.id)&&isShift(r.cells[day]));if(!midRow)continue;
+        const mid=emps.find(x=>String(x.id)===String(midRow.employeeId));if(!mid)continue;
+        const gp2=sortedPosts().find(gp=>mid.specialties?.includes(gp.key)&&requiredSlots(gp,day).some(sl=>!slotFilled(gp.key,day,sl.start)&&(slotAllowed(mid,day,sl)||!mid.fixedStart)));if(!gp2)continue;
+        const gapSlot2=requiredSlots(gp2,day).find(sl=>!slotFilled(gp2.key,day,sl.start)&&(slotAllowed(mid,day,sl)||!mid.fixedStart));
+        const midStart=midRow.cells[day].split('-')[0];const start0=holderRow.cells[day].split('-')[0];
+        midRow.cells[day]='';assignedDay.delete(mid.id+':'+day);worked[mid.id]--;
+        holderRow.cells[day]='';assignedDay.delete(holder.id+':'+day);worked[holder.id]--;
+        assign(mid,day,gapSlot2);assign(holder,day,{postKey:midPost.key,start:midStart});assign(e,day,{postKey:post.key,start:start0});changed=true;gapPost=gp2;break;
+       }
+       if(changed)break;continue;
+     }
+     const gapSlot=requiredSlots(gapPost,day).find(sl=>!slotFilled(gapPost.key,day,sl.start)&&slotAllowed(holder,day,sl));
+     const start=holderRow.cells[day].split('-')[0];
+     holderRow.cells[day]='';assignedDay.delete(holder.id+':'+day);worked[holder.id]--;
+     assign(holder,day,gapSlot);assign(e,day,{postKey:post.key,start});changed=true;break;
+    }
+   }
+  }
+  if(!changed)break;
+ }
+
  // Rebalance over/under at very end
  for(const over of emps.filter(x=>worked[x.id]>(x.targetDays??5)))for(const under of emps.filter(x=>worked[x.id]<(x.targetDays??5))){
   for(let day=0;day<7;day++){if(assignedDay.has(under.id+':'+day)||isOff(fixedValue(under,day,w)))continue;const row=w.rows.find(r=>String(r.employeeId)===String(over.id)&&isShift(r.cells[day])&&under.specialties?.includes(r.postKey));if(!row)continue;const val=row.cells[day];row.cells[day]='';assignedDay.delete(over.id+':'+day);worked[over.id]--;assign(under,day,{postKey:row.postKey,start:val.split('-')[0]});break}
