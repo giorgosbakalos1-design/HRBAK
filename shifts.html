@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-17:20</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-19:50</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -409,7 +409,7 @@ function generateWeek(){
  };
 
  const slotAllowed=(e,day,slot)=>{
-   if(e.fixedStart){const st=String(e.fixedStart).padStart(5,'0'),start=String(slot.start).padStart(5,'0');if(start===st)return true;const offset=day===5?90:day===6?150:0;if(!offset)return false;const [h,m]=st.split(':').map(Number);const t=h*60+m+offset;return start===String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+   if(ruleOn('cardHours')&&e.fixedStart){const st=String(e.fixedStart).padStart(5,'0'),start=String(slot.start).padStart(5,'0');if(start===st)return true;const offset=day===5?90:day===6?150:0;if(!offset)return false;const [h,m]=st.split(':').map(Number);const t=h*60+m+offset;return start===String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
    if(slot.postKey&&slot.postKey===e.primarySpecialty)return true;
    const starts=[...new Set((e.fixedCells||[]).filter(isShift).map(v=>v.split('-')[0].padStart(5,'0')))];
    if(!starts.length)return true;
