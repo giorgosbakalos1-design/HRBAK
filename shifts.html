@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-20:00</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-20:05</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -402,7 +402,7 @@ function generateWeek(){
    // avoid days off clustering in the same post: prefer days where post peers are not already off
    const peers=ruleOn('peerOff')?emps.filter(x=>x.id!==e.id&&x.primarySpecialty===slot.postKey):[];const peersUnused=emps.filter(x=>x.id!==e.id&&x.primarySpecialty===slot.postKey);
    for(const peer of peers){const pv=fixedValue(peer,day,w);if(isOff(pv)||isLeave(pv))s+=90;else if(worked[peer.id]>=(peer.targetDays??5)&&!assignedDay.has(peer.id+':'+day))s+=60}
-   for(const peer of peers){let overlap=0;for(let d=0;d<7;d++)if(assignedDay.has(peer.id+':'+d)&&assignedDay.has(e.id+':'+d))overlap++;s+=overlap*45}
+   for(const peer of peers){let overlap=0;for(let d=0;d<7;d++)if(assignedDay.has(peer.id+':'+d)&&assignedDay.has(e.id+':'+d))overlap++;s+=overlap*300}
    // per-employee day tiebreak so identical employees do not take identical days off
    let hash=0;if(ruleOn('tiebreak')){for(const c of String(e.id))hash=(hash*31+c.charCodeAt(0))%997;s+=((hash+day*37)%7)*4;}
    return s;
