@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-20:50</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-20:55</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -624,6 +624,14 @@ function generateWeek(){
  // Rebalance over/under at very end
  for(const over of emps.filter(x=>worked[x.id]>(x.targetDays??5)))for(const under of emps.filter(x=>worked[x.id]<(x.targetDays??5))){
   for(let day=0;day<7;day++){if(assignedDay.has(under.id+':'+day)||isOff(fixedValue(under,day,w)))continue;const row=w.rows.find(r=>String(r.employeeId)===String(over.id)&&isShift(r.cells[day])&&under.specialties?.includes(r.postKey));if(!row)continue;const val=row.cells[day];row.cells[day]='';assignedDay.delete(over.id+':'+day);worked[over.id]--;assign(under,day,{postKey:row.postKey,start:val.split('-')[0]});break}
+ }
+ // Weekend gap priority: move a weekday shift to weekend gap
+ for(const day of [6,5])for(const post of sortedPosts())for(const slot of requiredSlots(post,day)){
+  if(slotFilled(post.key,day,slot.start))continue;
+  for(const e of emps.filter(x=>x.specialties?.includes(post.key)&&!assignedDay.has(x.id+':'+day)&&!isOff(fixedValue(x,day,w)))){
+   const wd=[0,1,2,3,4].find(d2=>assignedDay.has(e.id+':'+d2)&&w.rows.some(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[d2])));
+   if(wd==null)continue;const row=w.rows.find(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[wd]));row.cells[wd]='';assignedDay.delete(e.id+':'+wd);worked[e.id]--;assign(e,day,slot);break;
+  }
  }
  // final Ρ marking after all repairs
  for(const e of emps){const primary=e.primarySpecialty||e.specialties?.[0];const hasOut=[0,1,2,3,4,5,6].some(d=>fixedValue(e,d,w)==='OUT');if(primary&&!hasOut){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}}
