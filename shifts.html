@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-21:00</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-21:05</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -421,7 +421,7 @@ function generateWeek(){
    if(!offset)return false;
    return starts.some(st=>{const [h,m]=st.split(':').map(Number);const t=h*60+m+offset;return start===String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')});
  };
- const assign=(e,day,slot)=>{if(isOff(fixedValue(e,day,w))||isLeave(fixedValue(e,day,w)))return;getRow(e,slot.postKey).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
+ const assign=(e,day,slot)=>{if(fixedValue(e,day,w)==='OUT'||isLeave(fixedValue(e,day,w)))return;getRow(e,slot.postKey).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
  const slotFilled=(postKey,day,start)=>{const post=postByKey(postKey);if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells[day])).length>=requiredSlots(post,day).length)return true;const req=requiredSlots(post,day).filter(x=>x.start===start).length;const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells[day])&&r.cells[day].split('-')[0].padStart(5,'0')===String(start).padStart(5,'0')).length;return got>=req};
  // Distribute coverage across all days: fill the 1st required position of every post/day,
  // then the 2nd, etc., so early/weekend days do not exhaust targets and leave Wed/Thu empty.
