@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-21:05</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-21:10</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -517,7 +517,7 @@ function generateWeek(){
   }
  }
  // Displacement: under-target employee takes a filled slot, holder moves to a gap
- for(let pass=0;pass<4;pass++){let changed=false;
+ for(let pass=0;pass<8;pass++){let changed=false;
   for(const e of emps.filter(x=>worked[x.id]<(x.targetDays??5))){
    for(let day=0;day<7&&worked[e.id]<(e.targetDays??5);day++){
     if(!canWork(e,day))continue;
@@ -588,7 +588,7 @@ function generateWeek(){
  // Direct under-target gap fill
  for(const e of emps.filter(x=>worked[x.id]<(x.targetDays??5)))for(let day=0;day<7&&worked[e.id]<(e.targetDays??5);day++){if(!canWork(e,day))continue;for(const post of sortedPosts().filter(pp=>e.specialties?.includes(pp.key))){const slot=requiredSlots(post,day).find(sl=>!slotFilled(post.key,day,sl.start));if(slot){assign(e,day,slot);break}}}
  // Displacement: under-target employee takes a filled slot, holder moves to a gap
- for(let pass=0;pass<4;pass++){let changed=false;
+ for(let pass=0;pass<8;pass++){let changed=false;
   for(const e of emps.filter(x=>worked[x.id]<(x.targetDays??5))){
    for(let day=0;day<7&&worked[e.id]<(e.targetDays??5);day++){
     if(!canWork(e,day))continue;
