@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-20:15</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-20:20</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -565,6 +565,8 @@ function generateWeek(){
  for(const over of emps.filter(x=>worked[x.id]>(x.targetDays??5)))for(const under of emps.filter(x=>worked[x.id]<(x.targetDays??5))){
   for(let day=0;day<7;day++){if(assignedDay.has(under.id+':'+day))continue;const row=w.rows.find(r=>String(r.employeeId)===String(over.id)&&isShift(r.cells[day])&&under.specialties?.includes(r.postKey)&&slotAllowed(under,day,{postKey:r.postKey,start:r.cells[day].split('-')[0]}));if(!row)continue;const val=row.cells[day];row.cells[day]='';assignedDay.delete(over.id+':'+day);worked[over.id]--;assign(under,day,{postKey:row.postKey,start:val.split('-')[0]});break}
  }
+ // Final fill again after rest/rebalance repairs
+ for(let pass=0;pass<3;pass++)for(let day=0;day<7;day++)for(const post of sortedPosts())for(const slot of requiredSlots(post,day))if(!slotFilled(post.key,day,slot.start))tryFill(day,post.key,slot.start,new Set(),0);
  // final Ρ marking after all repairs
  for(const e of emps){const primary=e.primarySpecialty||e.specialties?.[0];const hasOut=[0,1,2,3,4,5,6].some(d=>fixedValue(e,d,w)==='OUT');if(primary&&!hasOut){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}}
  // Rebalance duplicate shifts: move excess from an overfilled post to an underfilled post
