@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-20:55</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-21:00</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -628,7 +628,7 @@ function generateWeek(){
  // Weekend gap priority: move a weekday shift to weekend gap
  for(const day of [6,5])for(const post of sortedPosts())for(const slot of requiredSlots(post,day)){
   if(slotFilled(post.key,day,slot.start))continue;
-  for(const e of emps.filter(x=>x.specialties?.includes(post.key)&&!assignedDay.has(x.id+':'+day)&&!isOff(fixedValue(x,day,w)))){
+  for(const e of emps.filter(x=>x.specialties?.includes(post.key)&&!assignedDay.has(x.id+':'+day)&&fixedValue(x,day,w)!=='OUT'&&!isLeave(fixedValue(x,day,w)))){
    const wd=[0,1,2,3,4].find(d2=>assignedDay.has(e.id+':'+d2)&&w.rows.some(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[d2])));
    if(wd==null)continue;const row=w.rows.find(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[wd]));row.cells[wd]='';assignedDay.delete(e.id+':'+wd);worked[e.id]--;assign(e,day,slot);break;
   }
