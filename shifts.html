@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-21:20</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-21:25</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -109,7 +109,7 @@ const DEFAULT_RULES=[
  {id:'sundays3',text:'Κάθε μήνα ο εργαζόμενος πρέπει να έχει το πολύ 3 Κυριακές βάρδια',on:true},
  {id:'openForUnder',text:'Δεν αφήνουμε κανέναν εργαζόμενο με λιγότερες βάρδιες. Τον βάζουμε όπου έχει κάλυψη.',on:true},
 ];
-const ruleOn=id=>{const r=(state.rules||DEFAULT_RULES).find(x=>x.id===id);return !r||r.on!==false};
+const ruleOn=id=>{const rules=state.rules||DEFAULT_RULES;const r=rules.find(x=>x.id===id);if(r)return r.on!==false;const kw={cardHours:'Σταθερές',busyFirst:'φόρτου',fillAll:'συμπληρωμένο',rest11:'11 ωρών',sundays3:'Κυριακές',openForUnder:'λιγότερες βάρδιες'}[id];const c=kw&&rules.find(x=>x.text.includes(kw));return c?c.on!==false:true};
 let rulesSaveChain=Promise.resolve();function saveRules(){state.rules=state.rules||structuredClone(DEFAULT_RULES);renderRules();const snapshot=structuredClone(state.rules);rulesSaveChain=rulesSaveChain.then(()=>setDoc(doc(db,'schedule_settings','main'),{rules:snapshot,updatedAt:serverTimestamp()},{merge:true})).catch(err=>alert('Οι κανόνες δεν αποθηκεύτηκαν: '+err.message));return rulesSaveChain}
 document.addEventListener('click',async e=>{if(e.target.id==='sendRule'){const rules=state.rules||DEFAULT_RULES;const txt='Κανόνες δημιουργίας:\n'+rules.map((r,i)=>(i+1)+'. '+(r.on!==false?'[ισχύει] ':'[δεν ισχύει] ')+r.text).join('\n');try{await navigator.clipboard.writeText(txt);alert('Αντιγράφηκε. Κάνε επικόλληση στη συνομιλία με τον Muse.')}catch(_){prompt('Αντίγραψε το κείμενο:',txt)}}if(e.target.id==='addRule'){const t=document.getElementById('newRule').value.trim();if(!t)return;state.rules=structuredClone(state.rules||DEFAULT_RULES);state.rules.push({id:'custom'+Date.now(),text:t,on:true});document.getElementById('newRule').value='';saveRules()}});
 function renderRules(){const el=document.getElementById('rulesList');if(!el)return;const rules=state.rules||DEFAULT_RULES;el.innerHTML=rules.map((r,i)=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0;align-items:center"><b>${i+1}.</b><label style="flex:1"><input type="checkbox" data-rule-on="${i}" ${r.on!==false?'checked':''}> ${esc(r.text)}</label><button data-rule-up="${i}">↑</button><button data-rule-down="${i}">↓</button><button data-rule-del="${i}" class="danger">✕</button></div>`).join('');
