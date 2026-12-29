@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-18:12</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-18:18</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -701,7 +701,7 @@ function generatePostWeek(postKey){
  for(const e of emps){worked[e.id]=worked[e.id]||0;for(let day=0;day<7;day++){const v=fixedValue(e,day,w);if(v&&e.primarySpecialty===postKey){getRow(e).cells[day]=v;if(isShift(v)&&!assignedDay.has(e.id+':'+day)){assignedDay.add(e.id+':'+day);worked[e.id]++}}}}
  const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&worked[e.id]<(e.targetDays??5)};
  const assign=(e,day,slot)=>{getRow(e).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
- for(let day=0;day<7;day++){
+ for(const day of [5,6,4,0,1,2,3]){
    const slots=requiredSlots(post,day),unfilled=[];
    for(const slot of slots){
      const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length;
@@ -715,10 +715,6 @@ function generatePostWeek(postKey){
    }
  }
  for(const e of emps.filter(e=>e.primarySpecialty===postKey)){
-   for(let day=0;day<7;day++){
-     if(worked[e.id]>=(e.targetDays??5))break;
-     if(canWork(e,day))assign(e,day,requiredSlots(post,day)[0]||{postKey,start:'9:00'});
-   }
    const r=getRow(e);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ';
  }
  return w;
