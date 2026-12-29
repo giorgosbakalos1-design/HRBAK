@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-18:18</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-18:22</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -141,7 +141,7 @@ function timeMin(t){const m=String(t).match(/(\d{1,2}):(\d{2})/);return m?+m[1]*
 function minTime(m){m=((m%1440)+1440)%1440;return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`}
 function shiftRange(start,hours){const s=timeMin(start);return s==null?start:`${minTime(s)}-${minTime(s+(Number(hours)||8)*60)}`}
 function dayType(i){return i===4?'friday':i===5?'saturday':i===6?'sunday':'weekday'}
-function requiredSlots(post,day){const pos=post.slots?.positions||post.positions||[];const out=[];for(const p of pos){const count=day===5?(p.countSaturday??p.count??1):day===6?(p.countSunday??p.count??1):(p.countWeekday??p.count??1);const start=p.starts?.[dayType(day)]||p.start||'9:00';for(let i=0;i<count;i++)out.push({postKey:post.key,label:p.label||post.label,start})}if(!out.length){const prim=(state.employees||[]).filter(e=>e.active!==false&&e.primarySpecialty===post.key);const n=Math.max(0,Math.ceil(prim.reduce((a,e)=>a+(e.targetDays??5),0)/7));const start=post.slots?.hours?.[dayType(day)]?.open||'9:00';for(let i=0;i<n;i++)out.push({postKey:post.key,label:post.label,start})}return out}
+function requiredSlots(post,day){if(post.closedDays?.includes(day))return[];const pos=post.slots?.positions||post.positions||[];const out=[];for(const p of pos){const count=day===5?(p.countSaturday??p.count??1):day===6?(p.countSunday??p.count??1):(p.countWeekday??p.count??1);const start=p.starts?.[dayType(day)]||p.start||'9:00';for(let i=0;i<count;i++)out.push({postKey:post.key,label:p.label||post.label,start})}if(!out.length){const prim=(state.employees||[]).filter(e=>e.active!==false&&e.primarySpecialty===post.key);const n=Math.max(0,Math.ceil(prim.reduce((a,e)=>a+(e.targetDays??5),0)/7));const start=post.slots?.hours?.[dayType(day)]?.open||'9:00';for(let i=0;i<n;i++)out.push({postKey:post.key,label:post.label,start})}return out}
 function allRequired(day){return sortedPosts().flatMap(p=>requiredSlots(p,day))}
 
 function show(view){
@@ -868,7 +868,7 @@ function openPostEditor(p){
  <div class="field"><label>Σειρά</label><input id="postSort" type="number" value="${p.sort||0}"></div>
  <div class="field"><label>Ελάχιστη κάλυψη</label><input id="postMin" type="number" value="${p.coverageMin??0}"></div>
  <div class="field"><label>Μέγιστη κάλυψη</label><input id="postMax" type="number" value="${p.coverageMax??99}"></div></div>
- <h3>Ωράριο πόστου</h3><div class="grid">${dayRows.map(([k,label])=>`<div class="field"><label>${label} · άνοιγμα</label><input type="time" id="hour-${k}-open" value="${t(hours[k]?.open)}"></div><div class="field"><label>${label} · κλείσιμο</label><input type="time" id="hour-${k}-close" value="${t(hours[k]?.close)}"></div>`).join('')}</div>
+ <h3>Κλειστές μέρες</h3><div class="checks">${DAYS.map((d,i)=>`<label><input type="checkbox" class="closedDay" value="${i}" ${p.closedDays?.includes(i)?'checked':''}> ${d}</label>`).join('')}</div><h3>Ωράριο πόστου</h3><div class="grid">${dayRows.map(([k,label])=>`<div class="field"><label>${label} · άνοιγμα</label><input type="time" id="hour-${k}-open" value="${t(hours[k]?.open)}"></div><div class="field"><label>${label} · κλείσιμο</label><input type="time" id="hour-${k}-close" value="${t(hours[k]?.close)}"></div>`).join('')}</div>
  <div class="row" style="margin-top:16px"><h3 class="grow">Θέσεις & ενάρξεις</h3><button type="button" id="addPosition">+ Θέση</button></div><div id="positionsEditor">${positions.map(positionHTML).join('')}</div>
  <div class="row" style="margin-top:16px"><h3 class="grow">Ώρες αιχμής</h3><button type="button" id="addPeak">+ Ώρα αιχμής</button></div><div id="peaksEditor">${peaks.map(peakHTML).join('')||'<p class="small">Καμία ώρα αιχμής.</p>'}</div>
  <div class="row" style="margin-top:16px"><button id="postSave" class="primary">Αποθήκευση</button>${p.label?'<button id="postDelete" class="danger">Διαγραφή</button>':''}<button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
@@ -879,7 +879,7 @@ function openPostEditor(p){
    const newHours={};for(const [k] of dayRows)newHours[k]={open:$(`hour-${k}-open`).value,close:$(`hour-${k}-close`).value};
    const newPositions=[...document.querySelectorAll('[data-position]')].map((el,i)=>({id:positions[i]?.id||`${p.key}-pos-${Date.now()}-${i}`,label:el.querySelector('.posLabel').value.trim()||'Θέση '+(i+1),starts:Object.fromEntries([...el.querySelectorAll('.posStart')].map(x=>[x.dataset.day,x.value])),countWeekday:+el.querySelector('.posCountWeekday').value,countSaturday:+el.querySelector('.posCountSaturday').value,countSunday:+el.querySelector('.posCountSunday').value}));
    const newPeaks=[...document.querySelectorAll('[data-peak]')].map(el=>({start:el.querySelector('.peakStart').value,end:el.querySelector('.peakEnd').value,enabled:true})).filter(x=>x.start&&x.end);
-   const data={...p,label:$('postLabel').value.trim(),headerLabel:$('postHeader').value.trim(),color:$('postColor').value,sort:+$('postSort').value,coverageMin:+$('postMin').value,coverageMax:+$('postMax').value,peakWindows:newPeaks,slots:{...(p.slots||{}),hours:newHours,positions:newPositions}};
+   const data={...p,closedDays:[...document.querySelectorAll('.closedDay:checked')].map(x=>+x.value),label:$('postLabel').value.trim(),headerLabel:$('postHeader').value.trim(),color:$('postColor').value,sort:+$('postSort').value,coverageMin:+$('postMin').value,coverageMax:+$('postMax').value,peakWindows:newPeaks,slots:{...(p.slots||{}),hours:newHours,positions:newPositions}};
    if(!data.label)return alert('Δώσε όνομα πόστου.');closeModal();await setDoc(doc(db,'schedule_posts',cleanId(data.key)),data);
  };
  const del=$('postDelete');if(del)del.onclick=async()=>{
