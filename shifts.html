@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-16:20</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-16:55</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -147,7 +147,7 @@ function show(view){
  for(const id of ['loginView','pendingView','scheduleView','peopleView','postsView','settingsView','usersView'])$(id).classList.add('hidden');
  if(view)$(view).classList.remove('hidden');
  $('tabs').classList.toggle('hidden',!canEdit()&&role!=='viewer'&&!isPostAdmin());
- document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('hidden',((role==='viewer'||isPostAdmin())&&b.dataset.tab!=='schedule')||((b.dataset.tab==='users'||b.dataset.tab==='settings')&&!isAdmin()))});
+ document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('hidden',(role==='viewer'&&b.dataset.tab!=='schedule')||(isPostAdmin()&&!['schedule','people','posts'].includes(b.dataset.tab))||((b.dataset.tab==='users'||b.dataset.tab==='settings')&&!isAdmin()))});
  $('adminActions').classList.toggle('hidden',!canEdit()&&!isPostAdmin());
  $('publishBtn').classList.toggle('hidden',!canEdit());
  $('generateBtn').textContent=isPostAdmin()?`Δημιουργία ${allowedPosts.map(k=>postByKey(k)?.label||k).join(', ')}`:'Δημιουργία προγράμματος';
@@ -720,7 +720,7 @@ function generatePostWeek(postKey){
  }
  return w;
 }
-$('generateBtn').onclick=async()=>{try{if(isPostAdmin()){const postKey=allowedPosts[0];if(!postKey)return alert('Δεν σου έχει ανατεθεί πόστο.');if(!confirm(`Να δημιουργηθεί νέο πρόγραμμα μόνο για ${postByKey(postKey)?.label||postKey}; Τα άλλα πόστα δεν θα αλλάξουν.`))return;await saveWeek(generatePostWeek(postKey));return}if(!confirm('Να δημιουργηθεί νέο πρόγραμμα για την εβδομάδα; Οι χειροκίνητες αλλαγές της εβδομάδας θα αντικατασταθούν.'))return;const _w=generateWeek();await saveWeek(_w);}catch(err){alert('Σφάλμα δημιουργίας: '+err.message)}};
+$('generateBtn').onclick=async()=>{try{if(isPostAdmin()){if(!allowedPosts.length)return alert('Δεν σου έχει ανατεθεί πόστο.');if(!confirm(`Να δημιουργηθεί νέο πρόγραμμα μόνο για ${allowedPosts.map(k=>postByKey(k)?.label||k).join(', ')}; Τα άλλα πόστα δεν θα αλλάξουν.`))return;for(const postKey of allowedPosts){state.weeks[currentMonday]=generatePostWeek(postKey)}await saveWeek(currentWeek());return}if(!confirm('Να δημιουργηθεί νέο πρόγραμμα για την εβδομάδα; Οι χειροκίνητες αλλαγές της εβδομάδας θα αντικατασταθούν.'))return;const _w=generateWeek();await saveWeek(_w);}catch(err){alert('Σφάλμα δημιουργίας: '+err.message)}};
 $('publishBtn').onclick=async()=>{
  const w=currentWeek();
  const clean={monday:currentMonday,publishedAt:serverTimestamp(),posts:sortedPosts().map(p=>({key:p.key,label:p.label,headerLabel:p.headerLabel,color:p.color,sort:p.sort||0})),rows:(w.rows||[]).map(r=>({employeeId:r.employeeId,name:r.name||empById(r.employeeId)?.name||'',postKey:r.postKey,isCover:!!r.isCover,cells:r.cells||[]}))};
@@ -791,7 +791,7 @@ $('printBtn').onclick=()=>print();
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 
 function renderPeople(){
- $('peopleList').innerHTML=state.employees.filter(e=>e.active!==false).map(e=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><div class="grow"><b>${esc(e.name)}</b> <span class="small">${esc(postByKey(e.primarySpecialty)?.label||'—')} · ειδικότητες: ${esc((e.specialties||[]).map(k=>postByKey(k)?.label||k).join(', '))}</span><br><span class="small">Βαθμολογία ${e.skill||'—'}/5 · ${e.targetDays??5} ημέρες · ${e.contractHours||8} ώρες</span></div><button data-edit-emp="${e.id}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν εργαζόμενοι. Κάνε εισαγωγή backup.</p>';
+ $('peopleList').innerHTML=state.employees.filter(e=>e.active!==false&&(!isPostAdmin()||allowedPosts.includes(e.primarySpecialty)||(e.specialties||[]).some(k=>allowedPosts.includes(k)))).map(e=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><div class="grow"><b>${esc(e.name)}</b> <span class="small">${esc(postByKey(e.primarySpecialty)?.label||'—')} · ειδικότητες: ${esc((e.specialties||[]).map(k=>postByKey(k)?.label||k).join(', '))}</span><br><span class="small">Βαθμολογία ${e.skill||'—'}/5 · ${e.targetDays??5} ημέρες · ${e.contractHours||8} ώρες</span></div><button data-edit-emp="${e.id}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν εργαζόμενοι. Κάνε εισαγωγή backup.</p>';
  const inactive=state.employees.filter(e=>e.active===false);if(inactive.length)$('peopleList').innerHTML+=`<h3 style="margin-top:18px">Ανενεργοί / αποχωρήσαντες</h3>`+inactive.map(e=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0;opacity:.75"><div class="grow"><b>${esc(e.name)}</b> <span class="small">αποχώρηση ${esc(e.departureDate||'')}</span></div></div>`).join('');
  document.querySelectorAll('[data-edit-emp]').forEach(b=>b.onclick=()=>openEmployeeEditor(empById(b.dataset.editEmp)));
 }
@@ -862,7 +862,7 @@ function openEmployeeEditor(e){
 function fmtHours(h){if(!h)return '—';const one=x=>x?`${x.open||'—'}–${x.close||'—'}`:'—';return `Δευ–Πέμ ${one(h.weekday)} · Παρ ${one(h.friday)} · Σαβ ${one(h.saturday)} · Κυρ ${one(h.sunday)}`}
 function fmtPeaks(peaks){const on=(peaks||[]).filter(x=>x&&x.enabled!==false&&x.start&&x.end);return on.length?on.map(x=>`${x.start}–${x.end}`).join(', '):'καμία'}
 function renderPosts(){
- $('postsList').innerHTML=sortedPosts().map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:10px 0"><span class="pill ${p.color||'pink'}">${esc(p.headerLabel||p.label)}</span><div class="grow small"><b>Ωράριο:</b> ${esc(fmtHours(p.slots?.hours))}<br><b>Θέσεις:</b> ${esc((p.slots?.positions||[]).map(x=>x.label).join(', ')||'—')} · <b>κάλυψη</b> ${p.coverageMin??0}–${p.coverageMax??99} · <b>αιχμές</b> ${esc(fmtPeaks(p.peakWindows))}</div><button data-edit-post="${p.key}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν πόστα.</p>';
+ $('postsList').innerHTML=sortedPosts().filter(p=>!isPostAdmin()||allowedPosts.includes(p.key)).map(p=>`<div class="row" style="border-bottom:1px solid var(--line);padding:10px 0"><span class="pill ${p.color||'pink'}">${esc(p.headerLabel||p.label)}</span><div class="grow small"><b>Ωράριο:</b> ${esc(fmtHours(p.slots?.hours))}<br><b>Θέσεις:</b> ${esc((p.slots?.positions||[]).map(x=>x.label).join(', ')||'—')} · <b>κάλυψη</b> ${p.coverageMin??0}–${p.coverageMax??99} · <b>αιχμές</b> ${esc(fmtPeaks(p.peakWindows))}</div><button data-edit-post="${p.key}">Επεξεργασία</button></div>`).join('')||'<p>Δεν υπάρχουν πόστα.</p>';
  document.querySelectorAll('[data-edit-post]').forEach(b=>b.onclick=()=>openPostEditor(postByKey(b.dataset.editPost)));
 }
 $('addPost').onclick=()=>openPostEditor(null);
@@ -939,7 +939,7 @@ $('viberPublic').href='viber://forward?text='+encodeURIComponent(PUBLIC_TEXT);
 $('copyPublic').onclick=async()=>{try{await navigator.clipboard.writeText(PUBLIC_URL);$('publicMsg').textContent='Το δημόσιο link αντιγράφηκε.'}catch{$('publicLink').select();document.execCommand('copy');$('publicMsg').textContent='Το δημόσιο link αντιγράφηκε.'}};
 $('sharePublic').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'HRBAK Πρόγραμμα',text:'Το εβδομαδιαίο πρόγραμμα:',url:PUBLIC_URL})}catch{}}else $('copyPublic').click()};
 $('shareInvite').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'HRBAK Εβδομαδιαίο Πρόγραμμα',text:'Συνδέσου με Google στο πρόγραμμα.',url:INVITE_URL})}catch{}}else $('copyInvite').click()};
-function renderAll(){renderRules();if(role==='pending')return;renderSchedule();if(canEdit()){renderPeople();renderPosts();renderUsers()}}
+function renderAll(){renderRules();if(role==='pending')return;renderSchedule();if(canEdit()||isPostAdmin()){renderPeople();renderPosts();if(canEdit())renderUsers()}}
 
 function normalizeBackup(raw){
  const root=raw.data||raw.state||raw.backup||raw;
