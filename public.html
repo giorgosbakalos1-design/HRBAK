@@ -56,10 +56,10 @@ function render(){
  }
  $('table').innerHTML=html;$('status').textContent='Δημοσιευμένο πρόγραμμα · μόνο ανάγνωση';
 }
-onSnapshot(collection(db,'schedule_published'),s=>{const docs=s.docs.map(d=>({id:d.id,...d.data()}));featured=docs.find(d=>d.id==='_featured')?.monday||'';weeks=Object.fromEntries(docs.filter(d=>d.id!=='_featured'&&d.rows).map(d=>[d.monday||d.id,d]));if(featured&&weeks[featured])current=featured;render()},e=>{$('status').textContent='Το δημόσιο πρόγραμμα δεν είναι ακόμη διαθέσιμο.'});
+const owner=new URLSearchParams(location.search).get('u')||'';onSnapshot(collection(db,'schedule_published'),s=>{const docs=s.docs.map(d=>({id:d.id,...d.data()}));featured=docs.find(d=>d.id===(owner?'_featured_'+owner:'_featured'))?.monday||'';weeks=Object.fromEntries(docs.filter(d=>d.rows&&(owner?d.ownerUid===owner:!d.ownerUid||d.ownerUid==='admin')).map(d=>[d.monday||d.id,d]));if(featured&&weeks[featured])current=featured;render()},e=>{$('status').textContent='Το δημόσιο πρόγραμμα δεν είναι ακόμη διαθέσιμο.'});
 $('week').onchange=e=>{current=e.target.value;render()};
 $('prev').onclick=()=>{if(current){current=add(current,-7);render()}};$('next').onclick=()=>{if(current){current=add(current,7);render()}};
 function setZoom(z){zoom=Math.max(.55,Math.min(1.6,z));document.documentElement.style.setProperty('--zoom',zoom);$('zoomLabel').textContent=Math.round(zoom*100)+'%'}
 $('zoomIn').onclick=()=>setZoom(zoom+.1);$('zoomOut').onclick=()=>setZoom(zoom-.1);$('fit').onclick=()=>setZoom(innerWidth<700?.62:1);
-$('share').onclick=async()=>{const url=location.origin+location.pathname;if(navigator.share)await navigator.share({title:'HRBAK Πρόγραμμα',text:'Το εβδομαδιαίο πρόγραμμα:',url}).catch(()=>{});else{await navigator.clipboard.writeText(url);alert('Το link αντιγράφηκε.')}};
+$('share').onclick=async()=>{const url=location.href;if(navigator.share)await navigator.share({title:'HRBAK Πρόγραμμα',text:'Το εβδομαδιαίο πρόγραμμα:',url}).catch(()=>{});else{await navigator.clipboard.writeText(url);alert('Το link αντιγράφηκε.')}};
 </script></body></html>
