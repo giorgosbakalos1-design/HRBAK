@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-22:05</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-22:10</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -305,7 +305,7 @@ function renderSchedule(){
  let html=`<tr><th class="name">Εργαζόμενος</th>${DAYS.map((d,i)=>`<th class="${addDays(currentMonday,i)===today?'today':''}">${d}<br>${fmtDate(addDays(currentMonday,i))}</th>`).join('')}</tr>`;
  for(const post of [...posts].sort((a,b)=>(a.sort??0)-(b.sort??0))){
    html+=`<tr class="postHead"><td class="name ${post.color||'pink'}">${esc(post.headerLabel||post.label||post.key)}</td>${DAYS.map((_,day)=>{const req=requiredSlots(post,day).length,got=rows.filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).length;return `<td class="${post.color||'pink'}" style="font-weight:900">${req}/${got}</td>`}).join('')}</tr>`;
-   const pr=rows.filter(r=>r.postKey===post.key&&(r.cells||[]).some(isShift)).sort((a,b)=>String(a.name||empById(a.employeeId)?.name||'').localeCompare(String(b.name||empById(b.employeeId)?.name||''),'el'));
+   const pr=rows.filter(r=>r.postKey===post.key&&(r.cells||[]).some(v=>String(v||'').trim())).sort((a,b)=>String(a.name||empById(a.employeeId)?.name||'').localeCompare(String(b.name||empById(b.employeeId)?.name||''),'el'));
    if(!pr.length)html+=`<tr><td class="name">—</td>${Array(7).fill('<td></td>').join('')}</tr>`;
    for(const r of pr){
      const e=empById(r.employeeId),name=r.name||e?.name||r.employeeId;
