@@ -47,11 +47,11 @@ function render(){
  let html=`<tr><th class="name">Εργαζόμενος</th>${DAYS.map((d,i)=>`<th class="${add(current,i)===today?'today':''}">${d}<br>${fmt(add(current,i))}</th>`).join('')}</tr>`;
  for(const post of posts){
   html+=`<tr class="postHead"><td class="name ${post.color==='orange'?'orange':'pink'}">${esc(post.headerLabel||post.label)}</td>${Array(7).fill(`<td class="${post.color==='orange'?'orange':'pink'}"></td>`).join('')}</tr>`;
-  const pr=rows.filter(r=>r.postKey===post.key).sort((a,b)=>String(a.name).localeCompare(String(b.name),'el'));
+  const pr=rows.filter(r=>r.postKey===post.key&&(r.cells||[]).some(isShift)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'el'));
   if(!pr.length)html+=`<tr><td class="name">—</td>${Array(7).fill('<td></td>').join('')}</tr>`;
   for(const r of pr){
    html+=`<tr><td class="name ${post.color==='orange'?'orangeSoft':'pinkSoft'}">${esc(r.name)}${r.isCover?' <span class="cover">κάλυψη</span>':''}<span class="badge">${totals[r.employeeId]||0}</span></td>`;
-   for(let i=0;i<7;i++){const v=r.cells?.[i]||'';html+=`<td class="cell ${isOff(v)?'off':isLeave(v)?'leave':''} ${add(current,i)===today?'today':''}">${esc(v)}</td>`}
+   for(let i=0;i<7;i++){let v=r.cells?.[i]||'';if(isOff(v)&&rows.some(x=>String(x.employeeId)===String(r.employeeId)&&x.postKey!==r.postKey&&isShift(x.cells?.[i])))v='';html+=`<td class="cell ${isOff(v)?'off':isLeave(v)?'leave':''} ${add(current,i)===today?'today':''}">${esc(v)}</td>`}
    html+='</tr>';
   }
  }

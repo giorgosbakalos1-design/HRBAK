@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-22:10</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-22:15</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -726,7 +726,7 @@ $('copyMyPublic').onclick=async()=>{const url='https://giorgosbakalos1-design.gi
 $('publishBtn').onclick=async()=>{
  const w=currentWeek();const mine=isPostAdmin();
  const posts=sortedPosts().filter(p=>!mine||allowedPosts.includes(p.key));
- const clean={monday:currentMonday,ownerUid:mine?user.uid:'admin',publishedAt:serverTimestamp(),posts:posts.map(p=>({key:p.key,label:p.label,headerLabel:p.headerLabel,color:p.color,sort:p.sort||0})),rows:(w.rows||[]).filter(r=>!mine||allowedPosts.includes(r.postKey)).map(r=>({employeeId:r.employeeId,name:r.name||empById(r.employeeId)?.name||'',postKey:r.postKey,isCover:!!r.isCover,cells:r.cells||[]}))};
+ const clean={monday:currentMonday,ownerUid:mine?user.uid:'admin',publishedAt:serverTimestamp(),posts:posts.map(p=>({key:p.key,label:p.label,headerLabel:p.headerLabel,color:p.color,sort:p.sort||0})),rows:(w.rows||[]).filter(r=>(!mine||allowedPosts.includes(r.postKey))&&(r.cells||[]).some(isShift)).map(r=>({employeeId:r.employeeId,name:r.name||empById(r.employeeId)?.name||'',postKey:r.postKey,isCover:!!r.isCover,cells:r.cells||[]}))};
  try{
   if(mine){await setDoc(doc(db,'schedule_published',user.uid+'_'+currentMonday),clean);await setDoc(doc(db,'schedule_published','_featured_'+user.uid),{monday:currentMonday,ownerUid:user.uid,updatedAt:serverTimestamp()});alert('Δημοσιεύτηκε στο δικό σου link: https://giorgosbakalos1-design.github.io/HRBAK/public.html?u='+user.uid)}
   else{await setDoc(doc(db,'schedule_published',currentMonday),clean);await setDoc(doc(db,'schedule_published','_featured'),{monday:currentMonday,updatedAt:serverTimestamp()});alert('Η εβδομάδα δημοσιεύτηκε και θα ανοίγει πρώτη στο δημόσιο πρόγραμμα, χωρίς βαθμολογίες.')}
