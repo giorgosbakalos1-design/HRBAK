@@ -24,10 +24,11 @@ tr.postHead td{font-weight:900;text-align:left;letter-spacing:.03em}.pink{backgr
 <div class="bar"><button id="prev">‹</button><select id="week"></select><button id="next">›</button><span class="grow"></span><button id="zoomOut">−</button><span id="zoomLabel">100%</span><button id="zoomIn">+</button><button id="fit">Fit</button><button id="share" class="primary">Κοινοποίηση</button></div>
 <div id="status" class="small" style="color:#d1fae5;margin:0 2px 8px">Φόρτωση προγράμματος…</div>
 <div class="tableWrap"><table id="table"></table></div>
+<div class="bar" style="margin-top:12px"><b>Αίτημα ρεπό / άδειας</b><select id="reqName"></select><input type="date" id="reqDate"><select id="reqType"><option value="Ρ">Ρεπό</option><option value="Κ/Α">Κανονική άδεια</option></select><button id="reqSend" class="primary">Αποστολή αιτήματος</button><span class="small">Ισχύει μόνο μετά από έγκριση διαχειριστή.</span></div>
 </main>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
-import {getFirestore,collection,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import {getFirestore,collection,onSnapshot,addDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 const firebaseConfig={"apiKey":"AIzaSyD08hLXxTry0Vq_IwsRIb5-Chl1_REz9Go","authDomain":"hrbak-b8476.firebaseapp.com","projectId":"hrbak-b8476","storageBucket":"hrbak-b8476.firebasestorage.app","messagingSenderId":"395175379581","appId":"1:395175379581:web:01d687b57507e907366714","measurementId":"G-LFBHEB10VQ"};
 const db=getFirestore(initializeApp(firebaseConfig));
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -54,9 +55,10 @@ function render(){
    html+='</tr>';
   }
  }
- $('table').innerHTML=html;$('status').textContent='Δημοσιευμένο πρόγραμμα · μόνο ανάγνωση';
+ const names=[...new Map(rows.map(r=>[r.employeeId,r])).values()];$('reqName').innerHTML=names.map(r=>`<option value="${esc(r.employeeId)}|${esc(r.postKey)}">${esc(r.name)}</option>`).join('');$('table').innerHTML=html;$('status').textContent='Δημοσιευμένο πρόγραμμα · μόνο ανάγνωση';
 }
 const owner=new URLSearchParams(location.search).get('u')||'';onSnapshot(collection(db,'schedule_published'),s=>{const docs=s.docs.map(d=>({id:d.id,...d.data()}));featured=docs.find(d=>d.id===(owner?'_featured_'+owner:'_featured'))?.monday||'';weeks=Object.fromEntries(docs.filter(d=>d.rows&&(owner?d.ownerUid===owner:!d.ownerUid||d.ownerUid==='admin')).map(d=>[d.monday||d.id,d]));if(featured&&weeks[featured])current=featured;render()},e=>{$('status').textContent='Το δημόσιο πρόγραμμα δεν είναι ακόμη διαθέσιμο.'});
+$('reqSend').onclick=async()=>{const [employeeId,postKey]=$('reqName').value.split('|');const name=$('reqName').selectedOptions[0]?.textContent||'';const date=$('reqDate').value;if(!employeeId||!date)return alert('Διάλεξε όνομα και ημερομηνία.');try{await addDoc(collection(db,'schedule_requests'),{employeeId,postKey,name,date,type:$('reqType').value,ownerUid:owner,status:'pending',createdAt:serverTimestamp()});alert('Το αίτημα στάλθηκε για έγκριση.')}catch(e){alert('Δεν στάλθηκε: '+e.message)}};
 $('week').onchange=e=>{current=e.target.value;render()};
 $('prev').onclick=()=>{if(current){current=add(current,-7);render()}};$('next').onclick=()=>{if(current){current=add(current,7);render()}};
 function setZoom(z){zoom=Math.max(.55,Math.min(1.6,z));document.documentElement.style.setProperty('--zoom',zoom);$('zoomLabel').textContent=Math.round(zoom*100)+'%'}
