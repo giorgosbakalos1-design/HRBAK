@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-18:05</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-18:10</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -202,7 +202,9 @@ function startListeners(){
    listen('schedule_published',docs=>{state.published=Object.fromEntries(docs.map(d=>[d.monday||d.docId,d]))});
    setStatus('Συνδεδεμένος · μόνο δημοσιευμένο πρόγραμμα.');
  }else if(isPostAdmin()){
-   unsubs.push(onSnapshot(doc(db,'schedule_directory','main'),s=>{state.employees=(s.data()?.employees||[]).sort((a,b)=>(a.sort??0)-(b.sort??0));state.posts=s.data()?.posts||[];state.sections=s.data()?.sections||[];state.rules=s.data()?.rules||null;renderRules();renderAll()},e=>setStatus('Σφάλμα directory: '+e.message)));
+   listen('schedule_employees',d=>{state.employees=d.sort((a,b)=>(a.sort??0)-(b.sort??0))});
+   listen('schedule_posts',d=>{state.posts=d});
+   unsubs.push(onSnapshot(doc(db,'schedule_settings','main'),s=>{state.sections=s.data()?.sections||[];state.rules=s.data()?.rules||null;renderRules();renderAll()},()=>{}));
    listen('schedule_weeks',d=>state.weeks=Object.fromEntries(d.map(w=>[w.monday||w.docId,w])));
    setStatus('Συνδεδεμένος · διαχειριστής πόστου · συγχρονισμός σε πραγματικό χρόνο.');
  }else{
