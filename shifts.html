@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-17:22</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-17:30</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -150,7 +150,7 @@ function show(view){
  document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('hidden',(role==='viewer'&&b.dataset.tab!=='schedule')||(isPostAdmin()&&!['schedule','people','posts'].includes(b.dataset.tab))||((b.dataset.tab==='users'||b.dataset.tab==='settings')&&!isAdmin()))});
  $('adminActions').classList.toggle('hidden',!canEdit()&&!isPostAdmin());
  $('publishBtn').classList.toggle('hidden',!canEdit());
- $('generateBtn').textContent=isPostAdmin()?`Δημιουργία ${allowedPosts.map(k=>postByKey(k)?.label||k).join(', ')}`:'Δημιουργία προγράμματος';
+ $('generateBtn').textContent=isPostAdmin()?'Δημιουργία πόστων μου':'Δημιουργία προγράμματος';
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));show(b.dataset.tab+'View');renderAll()});
 
