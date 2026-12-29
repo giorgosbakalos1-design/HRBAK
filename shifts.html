@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-18:22</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-18:25</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -55,7 +55,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
    </div>
    <div class="row" id="adminActions" style="margin-top:8px">
     <button id="generateBtn" class="primary">Δημιουργία προγράμματος</button>
-    <button id="publishBtn">Δημοσίευση εβδομάδας</button>
+    <button id="publishBtn">Δημοσίευση εβδομάδας</button><button id="restorePublishedBtn">Επαναφορά από δημοσίευση</button>
     <button id="excelBtn">Excel αναλυτικό</button><button id="excelSummaryBtn">Excel συνοπτικό</button><button id="printBtn">Εκτύπωση</button>
     <span class="small">Ρ = ρεπό · Κ/Α = άδεια · OUT = ρεπό</span>
    </div>
@@ -720,6 +720,7 @@ function generatePostWeek(postKey){
  return w;
 }
 $('generateBtn').onclick=async()=>{try{if(isPostAdmin()){if(!allowedPosts.length)return alert('Δεν σου έχει ανατεθεί πόστο.');if(!confirm(`Να δημιουργηθεί νέο πρόγραμμα μόνο για ${allowedPosts.map(k=>postByKey(k)?.label||k).join(', ')}; Τα άλλα πόστα δεν θα αλλάξουν.`))return;for(const postKey of allowedPosts){state.weeks[currentMonday]=generatePostWeek(postKey)}await saveWeek(currentWeek());return}if(!confirm('Να δημιουργηθεί νέο πρόγραμμα για την εβδομάδα; Οι χειροκίνητες αλλαγές της εβδομάδας θα αντικατασταθούν.'))return;const _w=generateWeek();await saveWeek(_w);}catch(err){alert('Σφάλμα δημιουργίας: '+err.message)}};
+$('restorePublishedBtn').onclick=async()=>{if(!confirm('Να επανέλθει το πρόγραμμα όπως είναι δημοσιευμένο; Οι αλλαγές μετά τη δημοσίευση θα χαθούν.'))return;try{const snap=await getDoc(doc(db,'schedule_published',currentMonday));if(!snap.exists())return alert('Δεν υπάρχει δημοσίευση για αυτή την εβδομάδα.');const d=snap.data();await saveWeek({monday:currentMonday,rows:d.rows||[],exceptions:d.exceptions||{},dayLoads:d.dayLoads||{}});alert('Επανήλθε το δημοσιευμένο πρόγραμμα.')}catch(err){alert('Σφάλμα: '+err.message)}};
 $('publishBtn').onclick=async()=>{
  const w=currentWeek();
  const clean={monday:currentMonday,publishedAt:serverTimestamp(),posts:sortedPosts().map(p=>({key:p.key,label:p.label,headerLabel:p.headerLabel,color:p.color,sort:p.sort||0})),rows:(w.rows||[]).map(r=>({employeeId:r.employeeId,name:r.name||empById(r.employeeId)?.name||'',postKey:r.postKey,isCover:!!r.isCover,cells:r.cells||[]}))};
