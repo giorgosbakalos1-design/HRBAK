@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-21:40</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-21:50</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -135,7 +135,7 @@ function empById(id){return state.employees.find(e=>String(e.id)===String(id))}
 function sortedPosts(){return [...state.posts].sort((a,b)=>(a.sort??0)-(b.sort??0))}
 function currentWeek(){return state.weeks[currentMonday]||{monday:currentMonday,rows:[],exceptions:{},dayLoads:{}}}
 function isOff(v){return ['Ρ','P','OUT'].includes(String(v||'').trim().toUpperCase())}
-function isLeave(v){return String(v||'').trim().toUpperCase()==='Κ/Α'}
+function isLeave(v){return ['Κ/Α','ΑΝΑΡ. ΑΔ.'].includes(String(v||'').trim().toUpperCase())}
 function isShift(v){return /\d{1,2}:\d{2}/.test(String(v||''))}
 function timeMin(t){const m=String(t).match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null}
 function minTime(m){m=((m%1440)+1440)%1440;return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`}
@@ -331,10 +331,10 @@ function openCellEditor(empId,postKey,day){
  const val=row.cells[day]||'';
  modal(`<h2>${esc(e?.name||empId)} · ${DAYS[day]} ${fmtDate(addDays(currentMonday,day))}</h2>
  <div class="grid"><div class="field"><label>Πόστο</label><select id="cellPost">${sortedPosts().filter(p=>canEditPost(p.key)).map(p=>`<option value="${p.key}" ${p.key===postKey?'selected':''}>${esc(p.label)}${e?.primarySpecialty===p.key?' · κύρια':e?.specialties?.includes(p.key)?' · δεύτερη':' · χωρίς ειδικότητα'}</option>`).join('')}</select></div>
- <div class="field"><label>Τιμή</label><select id="cellKind"><option value="shift">Βάρδια</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option><option value="">Κενό</option></select></div>
+ <div class="field"><label>Τιμή</label><select id="cellKind"><option value="shift">Βάρδια</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option><option value="ΑΝΑΡ. ΑΔ.">ΑΝΑΡ. ΑΔ.</option><option value="">Κενό</option></select></div>
  <div class="field"><label>Έναρξη</label><input id="cellStart" type="time" value="${(val.match(/(\d{1,2}:\d{2})/)||[])[1]||'9:00'}"></div>
  <div class="field"><label>Λήξη</label><input id="cellEnd" type="time" value="${(val.match(/-(\d{1,2}:\d{2})/)||[])[1]||'17:00'}"></div></div>
- <div id="cellPresets" class="row" style="flex-wrap:wrap;gap:6px;margin:10px 0"></div><p class="small">Εξαίρεση ημέρας: <select id="cellException"><option value="">καμία</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option></select></p>
+ <div id="cellPresets" class="row" style="flex-wrap:wrap;gap:6px;margin:10px 0"></div><p class="small">Εξαίρεση ημέρας: <select id="cellException"><option value="">καμία</option><option value="Ρ">Ρ</option><option value="OUT">OUT</option><option value="Κ/Α">Κ/Α</option><option value="ΑΝΑΡ. ΑΔ.">ΑΝΑΡ. ΑΔ.</option></select></p>
  <div class="row"><button id="cellLock" type="button">🔒 Κλείδωμα ημέρας</button></div><div class="row"><button id="cellSave" class="primary">Αποθήκευση</button><button onclick="document.getElementById('modalRoot').innerHTML=''">Άκυρο</button></div>`);
 
  const renderPresets=()=>{
@@ -826,7 +826,7 @@ function openEmployeeEditor(e){
  <div class="field"><label>Κύρια ειδικότητα</label><select id="empPrimary">${sortedPosts().map(p=>`<option value="${p.key}" ${e.primarySpecialty===p.key?'selected':''}>${esc(p.label)}</option>`).join('')}</select></div>
  <div class="field"><label>Βαθμολογία 1–5 (μόνο admin/editor)</label><input id="empSkill" type="number" min="1" max="5" value="${e.skill||3}"></div>
  <div class="field"><label>Ημέρες / εβδομάδα</label><input id="empTarget" type="number" min="0" max="7" value="${e.targetDays??5}"></div>
- <div class="field"><label>Ώρες σύμβασης</label><input id="empHours" type="number" min="1" max="12" step="0.5" value="${e.contractHours||8}"></div>
+ <div class="field"><label>Υπόλοιπο αδειών (ημέρες)</label><input id="empLeaveBalance" type="number" min="0" step="0.5" value="${e.leaveBalance??''}"></div><div class="field"><label>Ώρες σύμβασης</label><input id="empHours" type="number" min="1" max="12" step="0.5" value="${e.contractHours||8}"></div>
  <div class="field"><label>Σταθερή ώρα έναρξης (κενό = ελεύθερη)</label><input id="empFixedStart" type="time" value="${e.fixedStart||''}"><label>Σταθερή ώρα Σαββατοκύριακου (κενό = ίδια)</label><input id="empFixedStartWeekend" type="time" value="${e.fixedStartWeekend||''}"></div>
  </div>
  <h3>Σταθερό μοτίβο εβδομάδας</h3><p class="small">Βάλε ξεχωριστά κάθε ημέρα. Αν θέλεις 7:00–15:00 Δευτέρα έως Παρασκευή, πάτα το κουμπί αντιγραφής.</p>
@@ -842,7 +842,7 @@ function openEmployeeEditor(e){
  $('empSave').onclick=async()=>{
    const specs=[...document.querySelectorAll('.empSpec:checked')].map(x=>x.value);const primary=$('empPrimary').value;if(!specs.includes(primary))specs.unshift(primary);
    const fixedCells=DAYS.map((_,i)=>{const r=fixedRow(i),kind=r.querySelector('.fixedKind').value;return kind==='shift'?`${r.querySelector('.fixedStart').value}-${r.querySelector('.fixedEnd').value}`:kind});
-   const data={...e,name:$('empName').value.trim(),primarySpecialty:primary,specialties:specs,skill:+$('empSkill').value,targetDays:+$('empTarget').value,contractHours:+$('empHours').value,fixedStart:$('empFixedStart').value||'',fixedCells,active:e.active!==false};
+   const data={...e,name:$('empName').value.trim(),primarySpecialty:primary,specialties:specs,skill:+$('empSkill').value,targetDays:+$('empTarget').value,contractHours:+$('empHours').value,leaveBalance:$('empLeaveBalance').value===''?null:+$('empLeaveBalance').value,fixedStart:$('empFixedStart').value||'',fixedCells,active:e.active!==false};
    if(!data.name)return alert('Δώσε όνομα.');closeModal();await setDoc(doc(db,'schedule_employees',cleanId(data.id)),data);
  };
  const del=$('empDelete');if(del)del.onclick=async()=>{if(confirm('Διαγραφή εργαζομένου; Το ιστορικό εβδομάδων δεν αλλάζει.')){closeModal();await deleteDoc(doc(db,'schedule_employees',cleanId(e.id)))}};
