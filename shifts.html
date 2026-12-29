@@ -28,7 +28,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12-22:00</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.29-15:10</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -64,7 +64,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
   <div class="tableWrap" id="tableWrap"><table id="scheduleTable"></table></div>
  </section>
 
- <section id="peopleView" class="hidden"><div class="card"><div class="row"><h2 class="grow">Προσωπικό</h2><button id="importHrbak" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:800">Από προσλήψεις HRBAK</button><button id="addEmployee" class="primary">+ Εργαζόμενος</button></div><div id="peopleList"></div></div></section>
+ <section id="peopleView" class="hidden"><div class="card"><div class="row"><h2 class="grow">Προσωπικό</h2><button id="importHrbak" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:800">Από προσλήψεις HRBAK</button><button id="addDeliList" style="background:#7c2d12;color:#fff;border-color:#7c2d12;font-weight:800">Πέρασμα λίστας deli</button><button id="addEmployee" class="primary">+ Εργαζόμενος</button></div><div id="peopleList"></div></div></section>
  <section id="postsView" class="hidden"><div class="card"><div class="row"><h2 class="grow">Πόστα &amp; ωράρια</h2><button id="addPost" class="primary">+ Πόστο</button></div><p class="small">Κάθε πόστο έχει δικό του ωράριο, θέσεις, ελάχιστη κάλυψη και ώρες αιχμής.</p><div id="postsList"></div></div></section>
 
  <section id="settingsView" class="hidden">
@@ -795,6 +795,23 @@ function renderPeople(){
  const inactive=state.employees.filter(e=>e.active===false);if(inactive.length)$('peopleList').innerHTML+=`<h3 style="margin-top:18px">Ανενεργοί / αποχωρήσαντες</h3>`+inactive.map(e=>`<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0;opacity:.75"><div class="grow"><b>${esc(e.name)}</b> <span class="small">αποχώρηση ${esc(e.departureDate||'')}</span></div></div>`).join('');
  document.querySelectorAll('[data-edit-emp]').forEach(b=>b.onclick=()=>openEmployeeEditor(empById(b.dataset.editEmp)));
 }
+
+$('addDeliList').onclick=async()=>{
+ const names=['ΠΑΠΑΝΑΓΙΩΤΟΥ', 'ΣΤΡΑΤΗ', 'ΜΠΑΛΩΜΕΝΟΥ', 'ΘΩΜΑΔΑΚΗΣ', 'ΔΡΑΚΟΥΔΗΣ', 'ΜΠΑΡΛΟΥ', 'ΜΠΕΛΜΠΑ', 'ΠΙΝΑ', 'ΔΩΡΟΒΑΤΑΣ', 'ΤΣΑΡΠΕΛΑΣ', 'ΞΕΝΟΥ', 'ΣΙΓΟΥΡΟΥ', 'ΟΥΡΛΟΙΟΥ', 'ΚΑΛΑΪΤΖΗ', 'ΤΣΙΜΕΚΑ', 'ΤΣΙΟΥΜΠΡΗ', 'ΤΣΑΜΠΡΑ', 'ΑΡΧΑΓΓΕΛΟΥ', 'ΤΣΙΛΙΚΑ', 'ΔΗΜΗΤΡΙΑΔΗΣ Μ.', 'ΧΕΙΛΑΣ', 'ΝΙΝΙΔΑΚΗ', 'ΛΕΒΕΝΤΗΣ', 'ΚΑΛΟΓΕΡΗΣ', 'ΠΙΠΕΡΗ', 'ΓΕΝΝΑΔΙΟΣ', 'ΒΕΛΟΝΑΚΗ', 'ΜΑΝΘΟΣ'];
+ if(!confirm('Πέρασμα '+names.length+' ατόμων στο πόστο deli;'))return;
+ try{
+  let post=state.posts.find(x=>x.label.toLowerCase()==='deli');
+  if(!post){post={key:'deli',label:'deli',headerLabel:'DELI',color:'pink',sort:state.posts.length,coverageMin:0,coverageMax:99,peakWindows:[],slots:{hours:{weekday:{open:'9:00',close:'17:00'},friday:{open:'9:00',close:'17:00'},saturday:{open:'9:00',close:'17:00'},sunday:{open:'9:30',close:'17:30'}},positions:[{id:'deli-pos-1',label:'Θέση 1',starts:{weekday:'9:00',friday:'9:00',saturday:'9:00',sunday:'9:30'},countWeekday:1,countSaturday:1,countSunday:1}]}};await setDoc(doc(db,'schedule_posts','deli'),post)}
+  let added=0,skipped=0;
+  for(const name of names){
+   if(state.employees.some(e=>e.name.trim().toUpperCase()===name)){skipped++;continue}
+   const id='deli-'+Date.now()+'-'+added;
+   await setDoc(doc(db,'schedule_employees',id),{id,name,primarySpecialty:post.key,specialties:[post.key],skill:3,targetDays:5,contractHours:8,fixedStart:'',fixedCells:Array(7).fill(''),active:true,sort:1000+added});
+   added++;
+  }
+  alert('Περάστηκαν '+added+' άτομα στο deli.'+(skipped?' Παραλείφθηκαν '+skipped+' που υπήρχαν ήδη.':''));
+ }catch(err){alert('Σφάλμα: '+err.message)}
+};
 $('addEmployee').onclick=()=>openEmployeeEditor(null);
 const normName=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 $('importHrbak').onclick=async()=>{
