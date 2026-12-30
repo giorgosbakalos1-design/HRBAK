@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-09:35</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-09:45</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -287,8 +287,6 @@ function coverageWarnings(){
  for(const post of sortedPosts().filter(p=>!isPostAdmin()||allowedPosts.includes(p.key))){
    for(let day=0;day<7;day++){const req=requiredSlots(post,day).length,got=(w.rows||[]).filter(r=>r.postKey===post.key&&isShift(r.cells?.[day])).length;
      if(req&&got>req)out.push({type:'red',text:`${DAYS[day]} · ${post.label}: ΥΠΕΡΣΥΜΠΛΗΡΩΣΗ (${got}/${req}) — ορισμένα ${req}, μπήκαν ${got}.`});
-     const starts={};for(const r of (w.rows||[]).filter(r=>r.postKey===post.key&&isShift(r.cells?.[day]))){const st=String(r.cells[day]).split('-')[0].trim().padStart(5,'0');starts[st]=(starts[st]||0)+1}
-     for(const [st,n] of Object.entries(starts)){const allowed=requiredSlots(post,day).filter(sl=>String(sl.start).padStart(5,'0')===st).length;if(n>allowed)out.push({type:'red',text:`${DAYS[day]} · ${post.label}: ${n} άτομα ίδια ώρα ${st}, ορισμένα ${allowed}.`})}
    }
  }
  for(const e of state.employees.filter(e=>e.active!==false)){
@@ -360,6 +358,7 @@ function openCellEditor(empId,postKey,day){
  $('cellSave').onclick=async()=>{
    const newPost=$('cellPost').value,kind=$('cellKind').value;if(!canEditPost(newPost))return alert('Δεν έχεις δικαίωμα σε αυτό το πόστο.');
    const newVal=kind==='shift'?`${$('cellStart').value}-${$('cellEnd').value}`:kind;
+   if(kind==='shift'){const post=postByKey(newPost),st=$('cellStart').value.padStart(5,'0');const allowed=requiredSlots(post,day).filter(sl=>String(sl.start).padStart(5,'0')===st).length;const others=w.rows.filter(r=>r.postKey===newPost&&String(r.employeeId)!==String(empId)&&isShift(r.cells?.[day])&&String(r.cells[day]).split('-')[0].trim().padStart(5,'0')===st).length;if(others>=allowed)return alert(`Δεν αποθηκεύτηκε: στο ${post.label} υπάρχει ήδη βάρδια στις ${st}.`)}
    if(newPost!==postKey){row.cells[day]='';let nr=w.rows.find(r=>String(r.employeeId)===String(empId)&&r.postKey===newPost);if(!nr){nr={employeeId:e.id,name:e.name,postKey:newPost,isCover:newPost!==e.primarySpecialty,cells:Array(7).fill('')};w.rows.push(nr)}nr.cells[day]=newVal}
    else row.cells[day]=newVal;
    w.exceptions=w.exceptions||{};const ex=$('cellException').value;const key=`${empId}:${day}`;if(locked)w.exceptions[key]='LOCK:'+newPost+':'+newVal;else if(ex)w.exceptions[key]=ex;else delete w.exceptions[key];
