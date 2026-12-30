@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-09:10</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-09:15</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -720,7 +720,7 @@ function generatePostWeek(postKey){
    for(const slot of slots){
      const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length;
      if(got>=slots.length)break;
-     const prim=emps.filter(e=>e.primarySpecialty===postKey);const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===postKey).sort((a,b)=>{const pa=prim.indexOf(a),pb=prim.indexOf(b);const offA=[pa%7,(pa+1)%7].includes(day)?10:0,offB=[pb%7,(pb+1)%7].includes(day)?10:0;return (offA+worked[a.id]/(a.targetDays||5))-(offB+worked[b.id]/(b.targetDays||5))});
+     const prim=emps.filter(e=>e.primarySpecialty===postKey);const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===postKey&&![prim.indexOf(e)%7,(prim.indexOf(e)+1)%7].includes(day)).sort((a,b)=>{const pa=prim.indexOf(a),pb=prim.indexOf(b);const offA=[pa%7,(pa+1)%7].includes(day)?10:0,offB=[pb%7,(pb+1)%7].includes(day)?10:0;return (offA+worked[a.id]/(a.targetDays||5))-(offB+worked[b.id]/(b.targetDays||5))});
      if(c[0])assign(c[0],day,slot);else unfilled.push(slot);
    }
    for(const slot of unfilled){
