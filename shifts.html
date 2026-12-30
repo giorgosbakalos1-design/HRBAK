@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-11:55</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-12:05</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -720,16 +720,12 @@ function generateOnePostWeek(postKey,base){
  for(const e of emps){worked[e.id]=worked[e.id]||0;for(let day=0;day<7;day++){const v=fixedValue(e,day,w);if(v&&(e.primarySpecialty===postKey||String(w.exceptions?.[`${e.id}:${day}`]||'').startsWith('LOCK:'+postKey+':'))){getRow(e).cells[day]=v;if(isShift(v)&&!assignedDay.has(e.id+':'+day)){assignedDay.add(e.id+':'+day);worked[e.id]++}}}}
  const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&worked[e.id]<(e.targetDays??5)&&!(day===6&&ruleOn('sundays3')&&sundayCountMonth(e.id,currentMonday)>=3)};
  const assign=(e,day,slot)=>{if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length>=requiredSlots(post,day).length)return;getRow(e).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
- for(const day of [0,1,2,3,4,5,6]){
-   const slots=requiredSlots(post,day),unfilled=[];
-   for(const slot of slots){
-     const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length;
-     if(got>=slots.length)break;
-     const prim=emps.filter(e=>e.primarySpecialty===postKey);const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===postKey&&![(prim.indexOf(e)*3+Math.floor(parseISO(currentMonday)/604800000))%7,(prim.indexOf(e)*3+Math.floor(parseISO(currentMonday)/604800000)+1)%7].includes(day)).sort((a,b)=>{const pa=prim.indexOf(a),pb=prim.indexOf(b);const offA=[pa%7,(pa+1)%7].includes(day)?10:0,offB=[pb%7,(pb+1)%7].includes(day)?10:0;return (offA+worked[a.id]/(a.targetDays||5))-(offB+worked[b.id]/(b.targetDays||5))});
-     if(c[0])assign(c[0],day,slot);else unfilled.push(slot);
-   }
-   for(const slot of unfilled){
-     const c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(postKey)).sort((a,b)=>(worked[a.id]/(a.targetDays||5))-(worked[b.id]/(b.targetDays||5)));
+ const score=(e,day,slot)=>{let sc=(worked[e.id]/(e.targetDays||5))*100;const peers=emps.filter(x=>x.id!==e.id&&x.primarySpecialty===postKey);for(const peer of peers){if(!assignedDay.has(peer.id+':'+day))sc+=40;let ov=0;for(let d=0;d<7;d++)if(assignedDay.has(peer.id+':'+d)&&assignedDay.has(e.id+':'+d))ov++;sc+=ov*30}let streak=0;for(let d=day-1;d>=0&&assignedDay.has(e.id+':'+d);d--)streak++;if(streak>=5)sc+=500;if(day>0){const prev=w.rows.find(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[day-1]));if(prev){const pend=timeMin(prev.cells[day-1].split('-')[1]),st=timeMin(slot.start);if(pend!=null&&st!=null&&(1440-pend+st)<660)sc+=500}}return sc};
+ for(const day of [5,6,4,0,1,2,3]){
+   for(const slot of requiredSlots(post,day)){
+     if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])&&String(r.cells[day]).split('-')[0].trim().padStart(5,'0')===String(slot.start).padStart(5,'0')).length>=requiredSlots(post,day).filter(x=>String(x.start).padStart(5,'0')===String(slot.start).padStart(5,'0')).length)continue;
+     let c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===postKey).sort((a,b)=>score(a,day,slot)-score(b,day,slot));
+     if(!c[0])c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(postKey)).sort((a,b)=>score(a,day,slot)-score(b,day,slot));
      if(c[0])assign(c[0],day,slot);
    }
  }
