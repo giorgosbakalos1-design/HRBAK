@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-07:30</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-07:38</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -775,8 +775,10 @@ function scheduleXlsx(mode='detailed'){
    [...byEmployee.values()].sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'el')).forEach(item=>data.push({cells:[item.name,...item.cells],style:item.style}));
  }else{
    for(const post of posts){
+     const pr=rows.filter(r=>r.postKey===post.key&&(r.cells||[]).some(isShift));
+     if(!pr.length)continue;
      data.push({cells:[post.headerLabel||post.label||post.key],style:7+Object.keys(XL_COLORS).indexOf(post.color||'pink')*2,merge:true});
-     for(const r of rows.filter(r=>r.postKey===post.key))data.push({cells:[r.name||empById(r.employeeId)?.name||'',...Array.from({length:7},(_,i)=>r.cells?.[i]||'')],style:/ΜΠΑΚΑΛΟΣ/i.test(r.name||'')?6:7+Object.keys(XL_COLORS).indexOf(post.color||'pink')*2+1});
+     for(const r of pr)data.push({cells:[r.name||empById(r.employeeId)?.name||'',...Array.from({length:7},(_,i)=>{let v=r.cells?.[i]||'';if(!v){const other=rows.find(x=>String(x.employeeId)===String(r.employeeId)&&x.postKey!==r.postKey&&['Ρ','OUT','Κ/Α','ΑΝΑΡ. ΑΔ.'].includes(String(x.cells?.[i]||'').trim().toUpperCase()));if(other)v=other.cells[i]}return v})],style:/ΜΠΑΚΑΛΟΣ/i.test(r.name||'')?6:7+Object.keys(XL_COLORS).indexOf(post.color||'pink')*2+1});
    }
  }
  const merges=data.map((r,i)=>r.merge?`<mergeCell ref="A${i+1}:H${i+1}"/>`:'').join('');
