@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-12:05</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-12:15</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -721,7 +721,7 @@ function generateOnePostWeek(postKey,base){
  const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&worked[e.id]<(e.targetDays??5)&&!(day===6&&ruleOn('sundays3')&&sundayCountMonth(e.id,currentMonday)>=3)};
  const assign=(e,day,slot)=>{if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length>=requiredSlots(post,day).length)return;getRow(e).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
  const score=(e,day,slot)=>{let sc=(worked[e.id]/(e.targetDays||5))*100;const peers=emps.filter(x=>x.id!==e.id&&x.primarySpecialty===postKey);for(const peer of peers){if(!assignedDay.has(peer.id+':'+day))sc+=40;let ov=0;for(let d=0;d<7;d++)if(assignedDay.has(peer.id+':'+d)&&assignedDay.has(e.id+':'+d))ov++;sc+=ov*30}let streak=0;for(let d=day-1;d>=0&&assignedDay.has(e.id+':'+d);d--)streak++;if(streak>=5)sc+=500;if(day>0){const prev=w.rows.find(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[day-1]));if(prev){const pend=timeMin(prev.cells[day-1].split('-')[1]),st=timeMin(slot.start);if(pend!=null&&st!=null&&(1440-pend+st)<660)sc+=500}}return sc};
- for(const day of [5,6,4,0,1,2,3]){
+ for(const day of [0,2,4,6,1,3,5]){
    for(const slot of requiredSlots(post,day)){
      if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])&&String(r.cells[day]).split('-')[0].trim().padStart(5,'0')===String(slot.start).padStart(5,'0')).length>=requiredSlots(post,day).filter(x=>String(x.start).padStart(5,'0')===String(slot.start).padStart(5,'0')).length)continue;
      let c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===postKey).sort((a,b)=>score(a,day,slot)-score(b,day,slot));
