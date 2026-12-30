@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-12:15</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-13:20</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -707,31 +707,123 @@ function generateWeek(){
 }
 
 function generatePostWeek(postKeys){
- const keys=Array.isArray(postKeys)?postKeys:[postKeys];let w=currentWeek();for(const k of keys){w=generateOnePostWeek(k,w)}return w;
-}
-function generateOnePostWeek(postKey,base){
- const old=base||currentWeek();
- const w={monday:currentMonday,rows:structuredClone(old.rows||[]).filter(r=>r.postKey!==postKey),exceptions:old.exceptions||{},dayLoads:old.dayLoads||{}};
- const post=postByKey(postKey);if(!post)return w;
- const emps=state.employees.filter(e=>e.active!==false&&(e.targetDays??5)>0&&(e.primarySpecialty===postKey||e.specialties?.includes(postKey)));
- const worked={},assignedDay=new Set(),rowMap=new Map();
- for(const r of w.rows)for(let day=0;day<7;day++)if(isShift(r.cells?.[day])){worked[r.employeeId]=(worked[r.employeeId]||0)+1;assignedDay.add(r.employeeId+':'+day)}
- const getRow=e=>{if(!rowMap.has(e.id)){const r={employeeId:e.id,name:e.name,postKey,isCover:e.primarySpecialty!==postKey,cells:Array(7).fill('')};rowMap.set(e.id,r);w.rows.push(r)}return rowMap.get(e.id)};
- for(const e of emps){worked[e.id]=worked[e.id]||0;for(let day=0;day<7;day++){const v=fixedValue(e,day,w);if(v&&(e.primarySpecialty===postKey||String(w.exceptions?.[`${e.id}:${day}`]||'').startsWith('LOCK:'+postKey+':'))){getRow(e).cells[day]=v;if(isShift(v)&&!assignedDay.has(e.id+':'+day)){assignedDay.add(e.id+':'+day);worked[e.id]++}}}}
- const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&worked[e.id]<(e.targetDays??5)&&!(day===6&&ruleOn('sundays3')&&sundayCountMonth(e.id,currentMonday)>=3)};
- const assign=(e,day,slot)=>{if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length>=requiredSlots(post,day).length)return;getRow(e).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
- const score=(e,day,slot)=>{let sc=(worked[e.id]/(e.targetDays||5))*100;const peers=emps.filter(x=>x.id!==e.id&&x.primarySpecialty===postKey);for(const peer of peers){if(!assignedDay.has(peer.id+':'+day))sc+=40;let ov=0;for(let d=0;d<7;d++)if(assignedDay.has(peer.id+':'+d)&&assignedDay.has(e.id+':'+d))ov++;sc+=ov*30}let streak=0;for(let d=day-1;d>=0&&assignedDay.has(e.id+':'+d);d--)streak++;if(streak>=5)sc+=500;if(day>0){const prev=w.rows.find(r=>String(r.employeeId)===String(e.id)&&isShift(r.cells[day-1]));if(prev){const pend=timeMin(prev.cells[day-1].split('-')[1]),st=timeMin(slot.start);if(pend!=null&&st!=null&&(1440-pend+st)<660)sc+=500}}return sc};
- for(const day of [0,2,4,6,1,3,5]){
-   for(const slot of requiredSlots(post,day)){
-     if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])&&String(r.cells[day]).split('-')[0].trim().padStart(5,'0')===String(slot.start).padStart(5,'0')).length>=requiredSlots(post,day).filter(x=>String(x.start).padStart(5,'0')===String(slot.start).padStart(5,'0')).length)continue;
-     let c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===postKey).sort((a,b)=>score(a,day,slot)-score(b,day,slot));
-     if(!c[0])c=emps.filter(e=>canWork(e,day)&&e.specialties?.includes(postKey)).sort((a,b)=>score(a,day,slot)-score(b,day,slot));
-     if(c[0])assign(c[0],day,slot);
-   }
+ const keys=Array.isArray(postKeys)?postKeys:[postKeys];
+ const old=currentWeek();
+ const w={monday:currentMonday,rows:structuredClone(old.rows||[]).filter(r=>!keys.includes(r.postKey)),exceptions:old.exceptions||{},dayLoads:old.dayLoads||{}};
+ const posts=keys.map(postByKey).filter(Boolean);if(!posts.length)return w;
+ const emps=state.employees.filter(e=>e.active!==false&&(e.targetDays??5)>0&&keys.some(k=>e.primarySpecialty===k||e.specialties?.includes(k)));
+ const empMap=new Map(emps.map(e=>[String(e.id),e]));
+ const baseWorked={},baseDay=new Map(),baseShift=new Map();
+ for(const r of w.rows)for(let day=0;day<7;day++)if(isShift(r.cells?.[day])){baseWorked[r.employeeId]=(baseWorked[r.employeeId]||0)+1;baseDay.set(r.employeeId+':'+day,r.postKey);baseShift.set(r.employeeId+':'+day,r.cells[day])}
+ // Exact slots: one solver slot per defined position/start. This makes
+ // overfill and duplicate starts structurally impossible in generation.
+ const slots=[];
+ for(const post of posts)for(let day=0;day<7;day++)for(const sl of requiredSlots(post,day))slots.push({postKey:post.key,day,start:String(sl.start).padStart(5,'0'),label:sl.label});
+ const assign=new Array(slots.length).fill(null),lockedSlot=new Set(),fixedCells=[];
+ const eligible=(e,slot)=>e.primarySpecialty===slot.postKey||e.specialties?.includes(slot.postKey);
+ const hardBlocked=(e,day)=>{const v=fixedValue(e,day,w);return isOff(v)||isLeave(v)||(day===6&&ruleOn('sundays3')&&sundayCountMonth(e.id,currentMonday)>=3)};
+ // Priority 1: fixed card shifts / locked days, plus fixed off/leave markers.
+ for(const e of emps)for(let day=0;day<7;day++){
+   const v=fixedValue(e,day,w),ex=String(w.exceptions?.[`${e.id}:${day}`]||''),lockPost=ex.startsWith('LOCK:')?ex.split(':')[1]:null;
+   const postKey=lockPost&&keys.includes(lockPost)?lockPost:(e.primarySpecialty&&keys.includes(e.primarySpecialty)?e.primarySpecialty:null);
+   if(!v||!postKey)continue;
+   if(!isShift(v)){fixedCells.push({e,day,postKey,value:v});continue}
+   const start=String(v).split('-')[0].trim().padStart(5,'0');
+   let idx=slots.findIndex((s,i)=>!assign[i]&&s.postKey===postKey&&s.day===day&&s.start===start);
+   if(idx<0)idx=slots.findIndex((s,i)=>!assign[i]&&s.postKey===postKey&&s.day===day);
+   if(idx>=0){assign[idx]=String(e.id);lockedSlot.add(idx);if(slots[idx].start===start)slots[idx].fixedValue=v}
+   else fixedCells.push({e,day,postKey,value:v});
  }
- for(let day=0;day<7;day++){let rows=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day]));while(rows.length>requiredSlots(post,day).length){const r=rows[rows.length-1];r.cells[day]='';assignedDay.delete(r.employeeId+':'+day);rows=w.rows.filter(x=>x.postKey===postKey&&isShift(x.cells?.[day]))}}
- for(const e of emps.filter(e=>e.primarySpecialty===postKey)){
-   const r=getRow(e);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ';
+ const workedOf=(a=assign)=>{const m={...baseWorked};for(const id of a)if(id)m[id]=(m[id]||0)+1;for(const f of fixedCells)if(isShift(f.value))m[f.e.id]=(m[f.e.id]||0)+1;return m};
+ const dayOf=(a=assign)=>{const m=new Map(baseDay);a.forEach((id,i)=>{if(id)m.set(id+':'+slots[i].day,slots[i].postKey)});for(const f of fixedCells)if(isShift(f.value))m.set(f.e.id+':'+f.day,f.postKey);return m};
+ const shiftOf=(a=assign)=>{const m=new Map(baseShift);a.forEach((id,i)=>{if(id){const e=empMap.get(id);m.set(id+':'+slots[i].day,slots[i].fixedValue||shiftRange(slots[i].start,e?.contractHours||8))}});for(const f of fixedCells)if(isShift(f.value))m.set(f.e.id+':'+f.day,f.value);return m};
+ const canAssign=(e,slot,a=assign,ignoreIdx=-1)=>{
+   if(!eligible(e,slot)||hardBlocked(e,slot.day))return false;
+   const worked=workedOf(a);if((worked[e.id]||0)>=(e.targetDays??5))return false;
+   for(let i=0;i<slots.length;i++)if(i!==ignoreIdx&&a[i]===String(e.id)&&slots[i].day===slot.day)return false;
+   if(baseDay.has(e.id+':'+slot.day))return false;
+   return true;
+ };
+ const objective=(a=assign)=>{
+   const worked=workedOf(a),days=dayOf(a),shifts=shiftOf(a);let cost=0;
+   const gapsByDay=Array(7).fill(0);
+   slots.forEach((s,i)=>{if(!a[i]){gapsByDay[s.day]++;cost+=100000;if(s.day>=5)cost+=8000;if(w.dayLoads?.[s.day]==='busy')cost+=8000}
+     else{const e=empMap.get(a[i]);if(e&&e.primarySpecialty!==s.postKey)cost+=120;if(e&&w.dayLoads?.[s.day]==='busy')cost-=(e.skill||3)*25;if(e&&w.dayLoads?.[s.day]==='light')cost+=(e.skill||3)*8;if(e?.fixedStart&&String(e.fixedStart).padStart(5,'0')!==s.start)cost+=350}});
+   cost+=gapsByDay.reduce((x,n)=>x+n*n*2500,0); // spread unavoidable gaps
+   for(const e of emps){
+     cost+=Math.max(0,(e.targetDays??5)-(worked[e.id]||0))*6000;
+     let streak=0;for(let day=0;day<7;day++){const works=days.has(e.id+':'+day);streak=works?streak+1:0;if(streak>5)cost+=2500;
+       if(day>0&&works&&days.has(e.id+':'+(day-1))){const prev=shifts.get(e.id+':'+(day-1)),cur=shifts.get(e.id+':'+day);const pend=timeMin(String(prev).split('-')[1]),st=timeMin(String(cur).split('-')[0]);if(pend!=null&&st!=null&&(1440-pend+st)<660)cost+=3500}}
+   }
+   // Same-post days off spread: penalise primary peers off together.
+   for(const post of posts){const prim=emps.filter(e=>e.primarySpecialty===post.key);
+     for(let day=0;day<7;day++){const off=prim.filter(e=>!days.has(e.id+':'+day)).length;cost+=off*off*180}}
+   return cost;
+ };
+ // Initial global greedy: scarcest slots first, all scoped posts together.
+ const order=slots.map((s,i)=>i).filter(i=>!assign[i]).sort((ia,ib)=>{
+   const a=slots[ia],b=slots[ib];
+   const ea=emps.filter(e=>eligible(e,a)&&!hardBlocked(e,a.day)).length,eb=emps.filter(e=>eligible(e,b)&&!hardBlocked(e,b.day)).length;
+   const busy=s=>(w.dayLoads?.[s.day]==='busy'?0:s.day>=5?1:2);
+   return ea-eb||busy(a)-busy(b)||a.day-b.day;
+ });
+ for(const i of order){const s=slots[i];
+   const cand=emps.filter(e=>canAssign(e,s)).sort((x,y)=>{
+     const wx=workedOf()[x.id]||0,wy=workedOf()[y.id]||0;
+     return ((x.primarySpecialty===s.postKey?0:1000)+wx/(x.targetDays||5)*500-(w.dayLoads?.[s.day]==='busy'?(x.skill||3)*20:0))
+           -((y.primarySpecialty===s.postKey?0:1000)+wy/(y.targetDays||5)*500-(w.dayLoads?.[s.day]==='busy'?(y.skill||3)*20:0));
+   });
+   if(cand[0])assign[i]=String(cand[0].id);
+ }
+ // Deterministic local search: fill gaps, move/swap shifts, swap days.
+ // Hard constraints are checked on every proposal; objective encodes the
+ // confirmed priority order below fixed shifts and exact headcount.
+ let seed=0;for(const c of currentMonday+keys.join(','))seed=(seed*31+c.charCodeAt(0))>>>0;
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ let best=objective(),bestAssign=[...assign];
+ const valid=(a)=>{
+   const seen=new Set(),worked=workedOf(a);
+   for(let i=0;i<slots.length;i++){const id=a[i];if(!id)continue;const e=empMap.get(id);if(!e)return false;
+     if(!lockedSlot.has(i)&&(!eligible(e,slots[i])||hardBlocked(e,slots[i].day)))return false;
+     const k=id+':'+slots[i].day;if(seen.has(k)||baseDay.has(k))return false;seen.add(k);
+     if((worked[id]||0)>(e.targetDays??5)&&!lockedSlot.has(i))return false}
+   return true;
+ };
+ for(let iter=0;iter<7000;iter++){
+   const a=[...bestAssign],mode=iter%5;
+   const gaps=a.map((id,i)=>id?null:i).filter(i=>i!=null);
+   const filled=a.map((id,i)=>id&&!lockedSlot.has(i)?i:null).filter(i=>i!=null);
+   if(mode===0&&gaps.length){ // fill a gap directly
+     const i=gaps[Math.floor(rnd()*gaps.length)],cand=emps.filter(e=>canAssign(e,slots[i],a));
+     if(cand.length)a[i]=String(cand[Math.floor(rnd()*cand.length)].id);
+   }else if(mode===1&&gaps.length&&filled.length){ // move shift into gap
+     const i=gaps[Math.floor(rnd()*gaps.length)],j=filled[Math.floor(rnd()*filled.length)],e=empMap.get(a[j]);
+     if(e&&eligible(e,slots[i])&&!hardBlocked(e,slots[i].day)){a[i]=a[j];a[j]=null}
+   }else if(mode===2&&filled.length>1){ // swap employees between slots
+     const i=filled[Math.floor(rnd()*filled.length)],j=filled[Math.floor(rnd()*filled.length)];[a[i],a[j]]=[a[j],a[i]];
+   }else if(mode===3&&filled.length){ // replace with under-target employee
+     const i=filled[Math.floor(rnd()*filled.length)],worked=workedOf(a);
+     const cand=emps.filter(e=>String(e.id)!==a[i]&&(worked[e.id]||0)<(e.targetDays??5));
+     if(cand.length){const e=cand[Math.floor(rnd()*cand.length)],old=a[i];a[i]=null;if(canAssign(e,slots[i],a))a[i]=String(e.id);else a[i]=old}
+   }else if(filled.length&&gaps.length){ // chain: gap <- filled, filled <- under employee
+     const i=gaps[Math.floor(rnd()*gaps.length)],j=filled[Math.floor(rnd()*filled.length)],e=empMap.get(a[j]);
+     if(e&&eligible(e,slots[i])&&!hardBlocked(e,slots[i].day)){const moved=a[j];a[i]=moved;a[j]=null;
+       const cand=emps.filter(x=>canAssign(x,slots[j],a));if(cand.length)a[j]=String(cand[Math.floor(rnd()*cand.length)].id)}
+   }
+   if(!valid(a))continue;
+   const c=objective(a);
+   if(c<best||(c===best&&rnd()<0.02)){best=c;bestAssign=a}
+ }
+ // Materialise rows.
+ const rowMap=new Map();
+ const getRow=(e,postKey)=>{const k=e.id+'|'+postKey;if(!rowMap.has(k)){const r={employeeId:e.id,name:e.name,postKey,isCover:e.primarySpecialty!==postKey,cells:Array(7).fill('')};rowMap.set(k,r);w.rows.push(r)}return rowMap.get(k)};
+ for(const f of fixedCells)getRow(f.e,f.postKey).cells[f.day]=f.value;
+ bestAssign.forEach((id,i)=>{if(!id)return;const e=empMap.get(id),s=slots[i];getRow(e,s.postKey).cells[s.day]=s.fixedValue||shiftRange(s.start,e.contractHours||8)});
+ const assigned=dayOf(bestAssign);
+ for(const e of emps.filter(e=>keys.includes(e.primarySpecialty))){
+   const hasOut=[0,1,2,3,4,5,6].some(d=>fixedValue(e,d,w)==='OUT');
+   const r=getRow(e,e.primarySpecialty);
+   for(let day=0;day<7;day++)if(!r.cells[day]&&!assigned.has(e.id+':'+day)&&!hasOut)r.cells[day]='Ρ';
  }
  return w;
 }
