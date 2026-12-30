@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-08:45</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-08:55</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -668,7 +668,6 @@ function generateWeek(){
   }
  }
  // final Ρ marking after all repairs
- // hard cap: generation never overfills; manual overfill still warns
  for(const post of sortedPosts())for(let day=0;day<7;day++){let rows=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells?.[day]));while(rows.length>requiredSlots(post,day).length){const r=rows.find(x=>!isShift(fixedValue(empById(x.employeeId)||{id:x.employeeId},day,w)))||rows[rows.length-1];r.cells[day]='';assignedDay.delete(r.employeeId+':'+day);if(worked[r.employeeId]>0)worked[r.employeeId]--;rows=w.rows.filter(x=>x.postKey===post.key&&isShift(x.cells?.[day]))}}
  for(const e of emps){const primary=e.primarySpecialty||e.specialties?.[0];const hasOut=[0,1,2,3,4,5,6].some(d=>fixedValue(e,d,w)==='OUT');if(primary&&!hasOut){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}}
  // Rebalance duplicate shifts: move excess from an overfilled post to an underfilled post
@@ -690,6 +689,18 @@ function generateWeek(){
      }
    }
  }
+ // spread days off: move a shift from a full day to a gap day for same employee/post
+ for(const post of sortedPosts())for(let gap=0;gap<7;gap++){
+  if(w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells?.[gap])).length>=requiredSlots(post,gap).length)continue;
+  for(const e of emps.filter(x=>x.specialties?.includes(post.key))){
+   if(assignedDay.has(e.id+':'+gap)||isOff(fixedValue(e,gap,w))||isLeave(fixedValue(e,gap,w)))continue;
+   const from=[0,1,2,3,4,5,6].find(d=>d!==gap&&w.rows.some(r=>String(r.employeeId)===String(e.id)&&r.postKey===post.key&&isShift(r.cells[d]))&&w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells[d])).length>requiredSlots(post,d).length-1&&!isShift(fixedValue(e,d,w)));
+   if(from==null)continue;
+   const row=w.rows.find(r=>String(r.employeeId)===String(e.id)&&r.postKey===post.key);const v=row.cells[from];row.cells[from]='';assignedDay.delete(e.id+':'+from);
+   const slot=requiredSlots(post,gap)[0];row.cells[gap]=slot?shiftRange(slot.start,e.contractHours||8):v;assignedDay.add(e.id+':'+gap);break;
+  }
+ }
+ // hard cap: generation never overfills; manual overfill still warns
  return w;
 }
 
