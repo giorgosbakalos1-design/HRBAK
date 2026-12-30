@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-09:00</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-09:05</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -728,6 +728,7 @@ function generatePostWeek(postKey){
      if(c[0])assign(c[0],day,slot);
    }
  }
+ for(let day=0;day<7;day++){let rows=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day]));while(rows.length>requiredSlots(post,day).length){const r=rows[rows.length-1];r.cells[day]='';assignedDay.delete(r.employeeId+':'+day);rows=w.rows.filter(x=>x.postKey===postKey&&isShift(x.cells?.[day]))}}
  for(const e of emps.filter(e=>e.primarySpecialty===postKey)){
    const r=getRow(e);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ';
  }
