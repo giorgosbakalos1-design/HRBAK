@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-08:35</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-08:45</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -400,7 +400,7 @@ function generateWeek(){
    for(const peer of peers){const pv=fixedValue(peer,day,w);if(isOff(pv)||isLeave(pv))s+=90;else if(worked[peer.id]>=(peer.targetDays??5)&&!assignedDay.has(peer.id+':'+day))s+=60}
    for(const peer of peers){let overlap=0;for(let d=0;d<7;d++)if(assignedDay.has(peer.id+':'+d)&&assignedDay.has(e.id+':'+d))overlap++;s+=overlap*300}
    // per-employee day tiebreak so identical employees do not take identical days off
-   let hash=0;{for(const c of String(e.id))hash=(hash*31+c.charCodeAt(0))%997;s+=((hash+day*37)%7)*4;}
+   let hash=0;{for(const c of String(e.id))hash=(hash*31+c.charCodeAt(0))%997;s+=((hash+day*37)%7)*80;}
    return s;
  };
 
@@ -668,6 +668,8 @@ function generateWeek(){
   }
  }
  // final Ρ marking after all repairs
+ // hard cap: generation never overfills; manual overfill still warns
+ for(const post of sortedPosts())for(let day=0;day<7;day++){let rows=w.rows.filter(r=>r.postKey===post.key&&isShift(r.cells?.[day]));while(rows.length>requiredSlots(post,day).length){const r=rows.find(x=>!isShift(fixedValue(empById(x.employeeId)||{id:x.employeeId},day,w)))||rows[rows.length-1];r.cells[day]='';assignedDay.delete(r.employeeId+':'+day);if(worked[r.employeeId]>0)worked[r.employeeId]--;rows=w.rows.filter(x=>x.postKey===post.key&&isShift(x.cells?.[day]))}}
  for(const e of emps){const primary=e.primarySpecialty||e.specialties?.[0];const hasOut=[0,1,2,3,4,5,6].some(d=>fixedValue(e,d,w)==='OUT');if(primary&&!hasOut){const r=getRow(e,primary);for(let day=0;day<7;day++)if(!r.cells[day]&&!assignedDay.has(e.id+':'+day))r.cells[day]='Ρ'}}
  // Rebalance duplicate shifts: move excess from an overfilled post to an underfilled post
  // with the same start time when the employee has that specialty (e.g. Ταμείο 1 -> Ταμείο 2).
