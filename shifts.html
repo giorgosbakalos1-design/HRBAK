@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-08:55</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.30-09:00</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -714,13 +714,13 @@ function generatePostWeek(postKey){
  const getRow=e=>{if(!rowMap.has(e.id)){const r={employeeId:e.id,name:e.name,postKey,isCover:e.primarySpecialty!==postKey,cells:Array(7).fill('')};rowMap.set(e.id,r);w.rows.push(r)}return rowMap.get(e.id)};
  for(const e of emps){worked[e.id]=worked[e.id]||0;for(let day=0;day<7;day++){const v=fixedValue(e,day,w);if(v&&(e.primarySpecialty===postKey||String(w.exceptions?.[`${e.id}:${day}`]||'').startsWith('LOCK:'+postKey+':'))){getRow(e).cells[day]=v;if(isShift(v)&&!assignedDay.has(e.id+':'+day)){assignedDay.add(e.id+':'+day);worked[e.id]++}}}}
  const canWork=(e,day)=>{const v=fixedValue(e,day,w);return !assignedDay.has(e.id+':'+day)&&!isOff(v)&&!isLeave(v)&&worked[e.id]<(e.targetDays??5)};
- const assign=(e,day,slot)=>{getRow(e).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
+ const assign=(e,day,slot)=>{if(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length>=requiredSlots(post,day).length)return;getRow(e).cells[day]=shiftRange(slot.start,e.contractHours||8);assignedDay.add(e.id+':'+day);worked[e.id]++};
  for(const day of [5,6,4,0,1,2,3]){
    const slots=requiredSlots(post,day),unfilled=[];
    for(const slot of slots){
      const got=w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length;
      if(got>=slots.length)break;
-     const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===postKey).sort((a,b)=>(worked[a.id]/(a.targetDays||5))-(worked[b.id]/(b.targetDays||5)));
+     const c=emps.filter(e=>canWork(e,day)&&e.primarySpecialty===postKey).sort((a,b)=>((worked[a.id]/(a.targetDays||5))+(w.rows.filter(r=>r.postKey===postKey&&isShift(r.cells?.[day])).length?0:0))-((worked[b.id]/(b.targetDays||5))));
      if(c[0])assign(c[0],day,slot);else unfilled.push(slot);
    }
    for(const slot of unfilled){
