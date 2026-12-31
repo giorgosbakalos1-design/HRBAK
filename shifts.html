@@ -29,7 +29,7 @@ td.cell,th:not(.name){width:calc(112px * var(--zoom));min-width:calc(112px * var
 </head>
 <body>
 <header>
- <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.31-12:50</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
+ <div class="head"><div class="brand"><div class="logoMark">HR</div><div><h1>HRBAK</h1><div class="brandSub">Εβδομαδιαίο Πρόγραμμα · v26.12.31-13:05</div></div></div><a class="hrbakLink" href="index.html">HRBAK προσωπικό</a><span id="userInfo" class="small"></span><button id="logoutBtn" class="hidden">Αποσύνδεση</button></div>
  <div id="status" class="small">Φόρτωση…</div>
 </header>
 <nav id="tabs" class="hidden">
@@ -835,7 +835,7 @@ $('publishBtn').onclick=async()=>{
  const posts=sortedPosts().filter(p=>!mine||allowedPosts.includes(p.key));
  const clean={monday:currentMonday,ownerUid:mine?user.uid:'admin',publishedAt:serverTimestamp(),posts:posts.map(p=>({key:p.key,label:p.label,headerLabel:p.headerLabel,color:p.color,sort:p.sort||0})),rows:(w.rows||[]).filter(r=>(!mine||allowedPosts.includes(r.postKey))&&(r.cells||[]).some(isShift)).map(r=>({employeeId:r.employeeId,name:r.name||empById(r.employeeId)?.name||'',postKey:r.postKey,isCover:!!r.isCover,cells:r.cells||[]}))};
  try{
-  if(mine){await setDoc(doc(db,'schedule_published',user.uid+'_'+currentMonday),clean);await setDoc(doc(db,'schedule_published','_featured_'+user.uid),{monday:currentMonday,ownerUid:user.uid,updatedAt:serverTimestamp()});alert('Δημοσιεύτηκε στο δικό σου link: https://giorgosbakalos1-design.github.io/HRBAK/public.html?u='+user.uid)}
+  if(mine){await setDoc(doc(db,'schedule_published',user.uid+'_'+currentMonday),clean);await setDoc(doc(db,'schedule_published','_featured_'+user.uid),{monday:currentMonday,ownerUid:user.uid,updatedAt:serverTimestamp()});const _snap=await getDoc(doc(db,'schedule_published',currentMonday));const _old=_snap.exists()?_snap.data():{posts:[],rows:[]};const _posts=[...(_old.posts||[]).filter(x=>!allowedPosts.includes(x.key)),...clean.posts].sort((a,b)=>(a.sort||0)-(b.sort||0));const _rows=[...(_old.rows||[]).filter(r=>!allowedPosts.includes(r.postKey)),...clean.rows];await setDoc(doc(db,'schedule_published',currentMonday),{monday:currentMonday,ownerUid:'admin',publishedAt:serverTimestamp(),posts:_posts,rows:_rows});alert('Δημοσιεύτηκαν τα πόστα σου στο γενικό πρόγραμμα και στο δικό σου link.')}
   else{await setDoc(doc(db,'schedule_published',currentMonday),clean);await setDoc(doc(db,'schedule_published','_featured'),{monday:currentMonday,updatedAt:serverTimestamp()});alert('Η εβδομάδα δημοσιεύτηκε και θα ανοίγει πρώτη στο δημόσιο πρόγραμμα, χωρίς βαθμολογίες.')}
  }catch(err){alert('Η δημοσίευση δεν έγινε: '+err.message)}
 };
